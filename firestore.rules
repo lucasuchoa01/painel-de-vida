@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsExistingDocument() {
+      return signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    function ownsNewDocument() {
+      return signedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Rotina usa o UID como ID do documento, sem campo userId.
+    match /rotinas/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Todas as demais coleções exigem propriedade explícita do documento.
+    match /{collection}/{documentId} {
+      allow read, delete: if ownsExistingDocument();
+      allow create: if ownsNewDocument();
+      allow update: if ownsExistingDocument()
+        && request.resource.data.userId == request.auth.uid;
+    }
+  }
+}
