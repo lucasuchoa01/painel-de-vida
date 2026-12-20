@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useDirection } from '../hooks/useDirection'
-import { Goal, LifeProject, usePlanning } from '../hooks/usePlanning'
+import { usePlanning } from '../hooks/usePlanning'
 
 const areas = ['Carreira e finanças', 'Saúde e corpo', 'Desenvolvimento pessoal', 'Relacionamentos e família', 'Experiências e viagens', 'Hobbies e lazer']
 
@@ -40,7 +41,7 @@ export default function Planejamento() {
   }
 
   return <div className="page page-wide fade-in planning-page">
-    <div className="page-kicker"><a href="/">Central de comando</a><span>/</span> Planejamento de vida</div>
+    <div className="page-kicker"><Link to="/">Central de comando</Link><span>/</span> Planejamento de vida</div>
     <header className="planning-hero">
       <span className="eyebrow">VISÃO • ESCOLHAS • AÇÃO</span><h1>Planejamento de vida</h1>
       <p>Transforme sua direção em metas e projetos concretos.</p>
