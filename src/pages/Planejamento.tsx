@@ -1,93 +1,137 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DirectionBlock from '../components/DirectionBlock'
 import { useDirection } from '../hooks/useDirection'
-import { usePlanning } from '../hooks/usePlanning'
+import { AnnualPlan, useAnnualPlans, usePlanning } from '../hooks/usePlanning'
 
 const areas = ['Carreira e finanças', 'Saúde e corpo', 'Desenvolvimento pessoal', 'Relacionamentos e família', 'Experiências e viagens', 'Hobbies e lazer']
 
 export default function Planejamento() {
   const { direction, loading: directionLoading, error: directionError, saveDirection } = useDirection()
   const { goals, projects, loading, addGoal, updateGoal, deleteGoal, addProject, updateProject, deleteProject } = usePlanning()
+  const { plans, loading: plansLoading, createPlan, closePlan } = useAnnualPlans()
+  const [year, setYear] = useState(2027)
   const [goalTitle, setGoalTitle] = useState('')
   const [goalArea, setGoalArea] = useState(areas[0])
   const [goalDate, setGoalDate] = useState('2027-12-31')
   const [projectTitle, setProjectTitle] = useState('')
   const [projectGoal, setProjectGoal] = useState('')
+  const [review, setReview] = useState('')
+  const [lessons, setLessons] = useState('')
   const [error, setError] = useState('')
+  const [view, setView] = useState<'atual'|'historico'>('atual')
+  const annualPlan = plans.find(p => p.year === year)
+  const yearGoals = useMemo(() => goals.filter(g => (g.year ?? 2027) === year), [goals, year])
+  const yearProjects = useMemo(() => projects.filter(p => (p.year ?? 2027) === year), [projects, year])
+  const archived = plans.filter(p => p.status === 'encerrado')
 
   async function createGoal(e: React.FormEvent) {
     e.preventDefault(); setError('')
-    try {
-      await addGoal({ title: goalTitle.trim(), area: goalArea, description: '', targetDate: goalDate, status: 'ativa' })
-      setGoalTitle('')
-    } catch { setError('Não foi possível salvar a meta. Verifique as regras do Firebase.') }
+    try { await addGoal({ title: goalTitle.trim(), area: goalArea, description: '', targetDate: goalDate, status: 'ativa', year }); setGoalTitle('') }
+    catch { setError('Não foi possível salvar a meta. Verifique as regras do Firebase.') }
   }
   async function createProject(e: React.FormEvent) {
     e.preventDefault(); setError('')
     if (!projectGoal) return
-    try {
-      await addProject({ title: projectTitle.trim(), goalId: projectGoal, description: '', targetDate: '', status: 'em_andamento' })
-      setProjectTitle('')
-    } catch { setError('Não foi possível salvar o projeto.') }
+    try { await addProject({ title: projectTitle.trim(), goalId: projectGoal, description: '', targetDate: '', status: 'em_andamento', year }); setProjectTitle('') }
+    catch { setError('Não foi possível salvar o projeto.') }
+  }
+  async function startPlan() {
+    try { await createPlan(year); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'Não foi possível criar o planejamento.') }
+  }
+  async function finishPlan(plan: AnnualPlan) {
+    if (!window.confirm('Encerrar este planejamento? Será salvo um retrato das metas e projetos, sem apagar os registros atuais.')) return
+    try { await closePlan(plan, yearGoals, yearProjects, review, lessons); setReview(''); setLessons(''); setError('') }
+    catch { setError('Não foi possível salvar o histórico.') }
   }
 
   return <div className="page page-wide fade-in planning-page">
-    <div className="page-kicker"><Link to="/">Central de comando</Link><span>/</span> Planejamento de vida</div>
+    <div className="page-kicker"><Link to="/">Central de comando</Link><span>/</span> Meu planejamento</div>
     <header className="planning-hero">
-      <span className="eyebrow">VISÃO • ESCOLHAS • AÇÃO</span><h1>Planejamento de vida</h1>
-      <p>Transforme sua direção em metas e projetos concretos.</p>
-
+      <span className="eyebrow">VISÃO • ESCOLHAS • AÇÃO</span><h1>Meu planejamento</h1>
+      <p>Uma direção para a vida, transformada em escolhas, objetivos e projetos.</p>
     </header>
 
-    <section className="areas-section">
-      <div className="section-heading"><div><span className="eyebrow">ETAPA 1 • VISÃO</span><h2>Direção e valores</h2></div></div>
-      {directionLoading ? <p>Carregando sua direção…</p> : <div className="card"><DirectionBlock direction={direction} onSave={async data => {
-        try { await saveDirection(data) } catch { setError('Não foi possível salvar sua direção.') }
-      }} /></div>}
-      {directionError && <p style={{color:'var(--red)'}}>{directionError}</p>}
-    </section>
+    <div className="section-heading" style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:20}}>
+      <button className={view==='atual'?'btn btn-primary':'btn btn-ghost'} onClick={()=>setView('atual')}>Planejamento</button>
+      <button className={view==='historico'?'btn btn-primary':'btn btn-ghost'} onClick={()=>setView('historico')}>Histórico ({archived.length})</button>
+    </div>
 
-    <section className="planning-year">
-      <div><span className="eyebrow">PLANO ANUAL</span><h2>2027</h2><p>Liberdade financeira com qualidade de vida.</p></div>
-      <div className="year-priority"><span>ESTRUTURA</span><strong>Direção → Metas → Projetos → Ações</strong></div>
-    </section>
+    {view === 'atual' ? <>
+      <section className="areas-section">
+        <div className="section-heading"><div><span className="eyebrow">ETAPA 1 • DIREÇÃO DE VIDA</span><h2>Visão, identidade e valores</h2></div></div>
+        <p className="planning-footnote">Sua visão de longo prazo, a versão ideal de você, seus princípios e o que gera — ou deveria gerar — sua renda fazem parte do planejamento, não de uma área separada.</p>
+        {directionLoading ? <p>Carregando sua direção…</p> : <div className="card"><DirectionBlock direction={direction} onSave={async data => {
+          try { await saveDirection(data); setError('') } catch { setError('Não foi possível salvar sua direção.') }
+        }} /></div>}
+        {directionError && <p style={{color:'var(--red)'}}>{directionError}</p>}
+      </section>
 
-    <section className="areas-section">
-      <div className="section-heading"><div><span className="eyebrow">ETAPA 2 • OBJETIVOS</span><h2>Minhas metas</h2></div><span className="section-note">{goals.length} cadastradas</span></div>
-      <form className="card" onSubmit={createGoal} style={{display:'grid',gap:10,marginBottom:16}}>
-        <input value={goalTitle} onChange={e=>setGoalTitle(e.target.value)} placeholder="Ex.: Alcançar R$ 1 milhão de patrimônio" required />
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-          <select value={goalArea} onChange={e=>setGoalArea(e.target.value)}>{areas.map(area=><option key={area}>{area}</option>)}</select>
-          <input type="date" value={goalDate} onChange={e=>setGoalDate(e.target.value)} />
+      <section className="planning-year">
+        <div><span className="eyebrow">PLANEJAMENTO ANUAL</span><h2>{year}</h2><p>{annualPlan ? (annualPlan.status === 'encerrado' ? 'Planejamento encerrado e preservado no histórico.' : 'Planejamento em andamento.') : 'Organize as metas e projetos deste ano.'}</p></div>
+        <div className="year-priority" style={{display:'grid',gap:8}}>
+          <label htmlFor="planning-year">Ano do planejamento</label>
+          <input id="planning-year" type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
+          {!annualPlan && <button className="btn btn-primary" onClick={startPlan}>Criar planejamento de {year}</button>}
         </div>
-        <button className="btn btn-primary" type="submit">Adicionar meta</button>
-      </form>
-      {loading ? <p>Carregando planejamento…</p> : goals.length === 0 ? <p className="planning-footnote">Ainda não há metas cadastradas. Comece adicionando uma acima.</p> :
-        <div className="area-grid">{goals.map(goal=><article className="area-card" key={goal.id}>
-          <div className="area-card-top"><span className="area-icon">◎</span><span className="area-number">{goal.status}</span></div>
-          <h3>{goal.title}</h3><p>{goal.area} · prazo {goal.targetDate || 'não definido'}</p>
-          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-            <button className="btn btn-ghost btn-sm" onClick={()=>updateGoal(goal.id,{status:goal.status==='concluida'?'ativa':'concluida'})}>{goal.status==='concluida'?'Reabrir':'Concluir'}</button>
-            <button className="btn btn-ghost btn-sm" onClick={()=>deleteGoal(goal.id).catch(e=>setError(e.message))}>Excluir</button>
-          </div>
-        </article>)}</div>}
-    </section>
+      </section>
 
-    <section className="areas-section">
-      <div className="section-heading"><div><span className="eyebrow">ETAPA 3 • EXECUÇÃO</span><h2>Projetos</h2></div><span className="section-note">{projects.length} cadastrados</span></div>
-      <form className="card" onSubmit={createProject} style={{display:'grid',gap:10,marginBottom:16}}>
-        <input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} placeholder="Nome do projeto" required />
-        <select value={projectGoal} onChange={e=>setProjectGoal(e.target.value)} required><option value="">Vincular a uma meta</option>{goals.map(goal=><option key={goal.id} value={goal.id}>{goal.title}</option>)}</select>
-        <button className="btn btn-primary" type="submit" disabled={!goals.length}>Adicionar projeto</button>
-      </form>
-      {projects.map(project=><div className="card" key={project.id} style={{marginBottom:8,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
-        <div style={{flex:1,minWidth:180}}><strong>{project.title}</strong><p style={{margin:'4px 0',color:'var(--text-3)',fontSize:'.8rem'}}>Meta: {goals.find(g=>g.id===project.goalId)?.title || 'Meta não encontrada'}</p></div>
-        <button className="btn btn-ghost btn-sm" onClick={()=>updateProject(project.id,{status:project.status==='concluido'?'em_andamento':'concluido'})}>{project.status==='concluido'?'Reabrir':'Concluir'}</button>
-        <button className="btn btn-ghost btn-sm" onClick={()=>deleteProject(project.id)}>Excluir</button>
-      </div>)}
-    </section>
+      {annualPlan?.status === 'encerrado' ? <div className="card"><strong>Este ano está encerrado.</strong><p>O registro foi preservado no histórico. Para consultar, abra a aba Histórico.</p></div> : <>
+        <section className="areas-section">
+          <div className="section-heading"><div><span className="eyebrow">ETAPA 2 • OBJETIVOS</span><h2>Minhas metas</h2></div><span className="section-note">{yearGoals.length} cadastradas</span></div>
+          <form className="card" onSubmit={createGoal} style={{display:'grid',gap:10,marginBottom:16}}>
+            <input value={goalTitle} onChange={e=>setGoalTitle(e.target.value)} placeholder="Ex.: Alcançar R$ 1 milhão de patrimônio" required />
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+              <select value={goalArea} onChange={e=>setGoalArea(e.target.value)}>{areas.map(area=><option key={area}>{area}</option>)}</select>
+              <input type="date" value={goalDate} onChange={e=>setGoalDate(e.target.value)} />
+            </div>
+            <button className="btn btn-primary" type="submit">Adicionar meta</button>
+          </form>
+          {loading ? <p>Carregando planejamento…</p> : yearGoals.length === 0 ? <p className="planning-footnote">Ainda não há metas cadastradas para {year}.</p> :
+            <div className="area-grid">{yearGoals.map(goal=><article className="area-card" key={goal.id}>
+              <div className="area-card-top"><span className="area-icon">◎</span><span className="area-number">{goal.status}</span></div>
+              <h3>{goal.title}</h3><p>{goal.area} · prazo {goal.targetDate || 'não definido'}</p>
+              <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                <button className="btn btn-ghost btn-sm" onClick={()=>updateGoal(goal.id,{status:goal.status==='concluida'?'ativa':'concluida'})}>{goal.status==='concluida'?'Reabrir':'Concluir'}</button>
+                <button className="btn btn-ghost btn-sm" onClick={()=>deleteGoal(goal.id).catch(e=>setError(e.message))}>Excluir</button>
+              </div>
+            </article>)}</div>}
+        </section>
+
+        <section className="areas-section">
+          <div className="section-heading"><div><span className="eyebrow">ETAPA 3 • EXECUÇÃO</span><h2>Projetos</h2></div><span className="section-note">{yearProjects.length} cadastrados</span></div>
+          <form className="card" onSubmit={createProject} style={{display:'grid',gap:10,marginBottom:16}}>
+            <input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} placeholder="Nome do projeto" required />
+            <select value={projectGoal} onChange={e=>setProjectGoal(e.target.value)} required><option value="">Vincular a uma meta</option>{yearGoals.map(goal=><option key={goal.id} value={goal.id}>{goal.title}</option>)}</select>
+            <button className="btn btn-primary" type="submit" disabled={!yearGoals.length}>Adicionar projeto</button>
+          </form>
+          {yearProjects.map(project=><div className="card" key={project.id} style={{marginBottom:8,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+            <div style={{flex:1,minWidth:180}}><strong>{project.title}</strong><p style={{margin:'4px 0',color:'var(--text-3)',fontSize:'.8rem'}}>Meta: {yearGoals.find(g=>g.id===project.goalId)?.title || 'Meta não encontrada'}</p></div>
+            <button className="btn btn-ghost btn-sm" onClick={()=>updateProject(project.id,{status:project.status==='concluido'?'em_andamento':'concluido'})}>{project.status==='concluido'?'Reabrir':'Concluir'}</button>
+            <button className="btn btn-ghost btn-sm" onClick={()=>deleteProject(project.id)}>Excluir</button>
+          </div>)}
+        </section>
+      </>}
+      {annualPlan?.status === 'em_andamento' && <section className="areas-section card" style={{display:'grid',gap:10}}>
+        <span className="eyebrow">FECHAMENTO ANUAL</span><h2>Quando chegar a hora, registre sua revisão</h2>
+        <textarea rows={3} value={review} onChange={e=>setReview(e.target.value)} placeholder="O que consegui realizar? O que ficou pelo caminho?" />
+        <textarea rows={3} value={lessons} onChange={e=>setLessons(e.target.value)} placeholder="O que aprendi? O que quero fazer diferente?" />
+        <button className="btn btn-ghost" onClick={()=>finishPlan(annualPlan)}>Encerrar {year} e guardar no histórico</button>
+        <p className="planning-footnote">O encerramento salva uma cópia das metas e projetos daquele ano. Os registros originais não são apagados.</p>
+      </section>}
+    </> : <section className="areas-section">
+      <span className="eyebrow">SUA TRAJETÓRIA</span><h2>Histórico de planejamentos</h2>
+      <p className="planning-footnote">Cada ano encerrado fica preservado com as metas, projetos, resultados e aprendizados registrados no fechamento.</p>
+      {plansLoading ? <p>Carregando histórico…</p> : archived.length === 0 ? <div className="card"><strong>Seu histórico começa no primeiro fechamento anual.</strong><p>Quando encerrar um planejamento, ele aparecerá aqui sem perder os registros originais.</p></div> :
+        archived.map(plan=><article className="card" key={plan.id} style={{marginBottom:12}}>
+          <div className="area-card-top"><h2>{plan.year}</h2><span className="area-number">Encerrado</span></div>
+          <p><strong>{plan.goalsSnapshot?.filter(g=>g.status==='concluida').length ?? 0}</strong> metas concluídas de {plan.goalsSnapshot?.length ?? 0} registradas.</p>
+          <p><strong>{plan.projectsSnapshot?.filter(p=>p.status==='concluido').length ?? 0}</strong> projetos concluídos de {plan.projectsSnapshot?.length ?? 0} registrados.</p>
+          {plan.review && <div><strong>Balanço do ano</strong><p style={{whiteSpace:'pre-wrap'}}>{plan.review}</p></div>}
+          {plan.lessons && <div><strong>Aprendizados</strong><p style={{whiteSpace:'pre-wrap'}}>{plan.lessons}</p></div>}
+        </article>)}
+    </section>}
     {error && <p style={{color:'var(--red)'}}>{error}</p>}
-    <p className="planning-footnote">As metas e projetos são salvos na sua conta. Os projetos vinculam suas metas às tarefas do dia.</p>
+    <p className="planning-footnote">Seus planejamentos e registros são vinculados à sua conta. O histórico preserva uma fotografia do ano no momento do encerramento.</p>
   </div>
 }
