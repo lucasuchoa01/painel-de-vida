@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DirectionBlock from '../components/DirectionBlock'
 import { useDirection } from '../hooks/useDirection'
-import { AnnualPlan, useAnnualPlans, usePlanning } from '../hooks/usePlanning'
+import { useAnnualPlans, usePlanning } from '../hooks/usePlanning'
+import type { AnnualPlan } from '../hooks/usePlanning'
 
 const areas = ['Carreira e finanças', 'Saúde e corpo', 'Desenvolvimento pessoal', 'Relacionamentos e família', 'Experiências e viagens', 'Hobbies e lazer']
 
@@ -71,7 +72,7 @@ export default function Planejamento() {
         <div><span className="eyebrow">PLANEJAMENTO ANUAL</span><h2>{year}</h2><p>{annualPlan ? (annualPlan.status === 'encerrado' ? 'Planejamento encerrado e preservado no histórico.' : 'Planejamento em andamento.') : 'Organize as metas e projetos deste ano.'}</p></div>
         <div className="year-priority" style={{display:'grid',gap:8}}>
           <label htmlFor="planning-year">Ano do planejamento</label>
-          <input id="planning-year" type="number" min="2000" max="2100" value={year} onChange={e=>setYear(Number(e.target.value))}/>
+          <input id="planning-year" type="number" min="2000" max="2100" value={year} onChange={e=>{ const nextYear = Number(e.target.value); setYear(nextYear); setGoalDate(nextYear + '-12-31') }}/>
           {!annualPlan && <button className="btn btn-primary" onClick={startPlan}>Criar planejamento de {year}</button>}
         </div>
       </section>
