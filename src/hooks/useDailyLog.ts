@@ -14,10 +14,19 @@ export function useDailyLog() {
   const [growAreas, setGrowAreas] = useState<string[]>([])
   const [toStudy, setToStudy] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const today = format(new Date(), 'yyyy-MM-dd')
 
   useEffect(() => {
-    if (!user) return
+    if (!user) {
+      setLogs([])
+      setLoading(false)
+      setError(null)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
     const q = query(
       collection(db, 'daily_logs'),
       where('userId', '==', user.uid),
@@ -26,19 +35,34 @@ export function useDailyLog() {
     const unsub = onSnapshot(q, (snap) => {
       setLogs(snap.docs.map((d) => ({ id: d.id, ...d.data() } as DailyLog)))
       setLoading(false)
+      setError(null)
+    }, (err) => {
+      console.error('Erro ao carregar registros de evolução:', err)
+      setLoading(false)
+      setError('Não foi possível carregar os registros de evolução.')
     })
     return unsub
   }, [user])
 
   useEffect(() => {
-    if (!user) return
+    if (!user) {
+      setGrowAreas([])
+      setToStudy([])
+      return
+    }
     const q = query(collection(db, 'evolution_config'), where('userId', '==', user.uid))
     const unsub = onSnapshot(q, (snap) => {
       if (!snap.empty) {
         const data = snap.docs[0].data()
         setGrowAreas(data.growAreas ?? [])
         setToStudy(data.toStudy ?? [])
+      } else {
+        setGrowAreas([])
+        setToStudy([])
       }
+    }, (err) => {
+      console.error('Erro ao carregar configurações de evolução:', err)
+      setError('Não foi possível carregar as configurações de evolução.')
     })
     return unsub
   }, [user])
@@ -65,8 +89,11 @@ export function useDailyLog() {
   const saveEvolutionConfig = async (data: { growAreas: string[]; toStudy: string[] }) => {
     if (!user) return
     const q = query(collection(db, 'evolution_config'), where('userId', '==', user.uid))
-    const snap = await new Promise<any>((resolve) => {
-      const unsub = onSnapshot(q, (s) => { resolve(s); unsub() })
+    const snap = await new Promise<any>((resolve, reject) => {
+      const unsub = onSnapshot(q, (s) => { unsub(); resolve(s) }, (err) => {
+        unsub()
+        reject(err)
+      })
     })
     if (!snap.empty) {
       await updateDoc(doc(db, 'evolution_config', snap.docs[0].id), { ...data, updatedAt: Date.now() })
@@ -75,5 +102,5 @@ export function useDailyLog() {
     }
   }
 
-  return { logs, todayLog, loading, saveLog, deleteLog, growAreas, toStudy, saveEvolutionConfig }
+  return { logs, todayLog, loading, error, saveLog, deleteLog, growAreas, toStudy, saveEvolutionConfig }
 }
