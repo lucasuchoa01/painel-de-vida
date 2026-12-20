@@ -7,6 +7,32 @@ import type { AnnualPlan } from '../hooks/usePlanning'
 
 const areas = ['Carreira e finanças', 'Saúde e corpo', 'Desenvolvimento pessoal', 'Relacionamentos e família', 'Experiências e viagens', 'Hobbies e lazer']
 
+// Conteúdo inicial importado do Notion. Só é usado quando ainda não existe uma direção salva.
+const notionDirectionSeed = {
+  lifeDirection: 'Ter um local fixo, viajar o mundo, viver de trading, empreender, cuidar do corpo, construir uma família e ter liberdade financeira, geográfica e de tempo. Quero construir meu futuro sem deixar de viver o presente.',
+  idealSelf: 'Um homem financeiramente livre, saudável e disciplinado; que viaja e conhece culturas, é presente para a família, cultiva amizades e relacionamentos reais, é sociável, resiliente, emocionalmente equilibrado, aprende continuamente e inspira pelo exemplo.',
+  weeklyFocus: [],
+  values: ['Família em primeiro lugar', 'Fazer o bem', 'Liberdade', 'Crescimento contínuo', 'Humildade', 'Lealdade', 'Autocontrole', 'Resiliência', 'Sociabilidade'],
+  currentIncome: ['Medicina S/A — vendas e parcerias', 'Trading — contas de mesas proprietárias', 'Capital próprio e investimentos'],
+  shouldIncome: ['Trading consistente e escalável', 'Desenvolvimento de leitura discricionária de mercado', 'Diversificação de fontes de renda', 'Empreendedorismo e projetos digitais, no momento certo'],
+} as any
+
+const lifePillars = [
+  { title: 'Carreira e geração de renda', text: 'Medicina S/A como base de caixa; trading como projeto de liberdade e crescimento; investimentos e novas fontes de renda como diversificação.' },
+  { title: 'Saúde e corpo', text: 'Musculação consistente, futebol, alimentação equilibrada, sono e saúde preventiva. Evoluir sem extremos.' },
+  { title: 'Desenvolvimento pessoal', text: 'Inglês funcional e progressivo, comunicação, leitura, habilidades sociais, trading e aprendizado contínuo.' },
+  { title: 'Relacionamentos e família', text: 'Estar presente para a família, fortalecer amizades, ampliar o círculo social e construir uma relação amorosa alinhada.' },
+  { title: 'Experiências e liberdade', text: 'Uma grande viagem por ano, aventuras, natureza, novos esportes, hobbies e finais de semana vividos de verdade.' },
+  { title: 'Propósito e identidade', text: 'Viver com consciência, gratidão, coragem, disciplina e autonomia; ajudar a família e gerar impacto positivo.' },
+]
+
+const visionMilestones = [
+  { year: '2030', title: 'Vida com liberdade', text: 'Ter flexibilidade geográfica e de tempo, viver do trading/negócios, viajar por períodos maiores e manter um lugar fixo.' },
+  { year: '35 anos', title: 'Patrimônio de R$ 1 milhão', text: 'Meta de longo prazo registrada no Notion. Revisar premissas e trajetória a cada ano.' },
+  { year: 'Contínuo', title: 'Vida rica em experiências', text: 'Uma grande viagem e uma aventura nova por ano, mantendo espaço para família, amigos, saúde e hobbies.' },
+]
+
+
 export default function Planejamento() {
   const { direction, loading: directionLoading, error: directionError, saveDirection } = useDirection()
   const { goals, projects, loading, addGoal, updateGoal, deleteGoal, addProject, updateProject, deleteProject } = usePlanning()
@@ -62,10 +88,19 @@ export default function Planejamento() {
       <section className="areas-section">
         <div className="section-heading"><div><span className="eyebrow">ETAPA 1 • DIREÇÃO DE VIDA</span><h2>Visão, identidade e valores</h2></div></div>
         <p className="planning-footnote">Sua visão de longo prazo, a versão ideal de você, seus princípios e o que gera — ou deveria gerar — sua renda fazem parte do planejamento, não de uma área separada.</p>
-        {directionLoading ? <p>Carregando sua direção…</p> : <div className="card"><DirectionBlock direction={direction} onSave={async data => {
+        {directionLoading ? <p>Carregando sua direção…</p> : <div className="card"><DirectionBlock direction={direction ?? notionDirectionSeed} onSave={async data => {
           try { await saveDirection(data); setError('') } catch { setError('Não foi possível salvar sua direção.') }
         }} /></div>}
         {directionError && <p style={{color:'var(--red)'}}>{directionError}</p>}
+      </section>
+
+      <section className="areas-section">
+        <div className="section-heading"><div><span className="eyebrow">MAPA DA VIDA • IMPORTADO DO NOTION</span><h2>Os pilares que quero construir</h2></div></div>
+        <div className="area-grid">{lifePillars.map(pillar=><article className="area-card" key={pillar.title}><h3>{pillar.title}</h3><p>{pillar.text}</p></article>)}</div>
+      </section>
+      <section className="areas-section">
+        <div className="section-heading"><div><span className="eyebrow">HORIZONTE DE LONGO PRAZO</span><h2>Marcos da minha visão</h2></div></div>
+        <div className="area-grid">{visionMilestones.map(item=><article className="area-card" key={item.title}><span className="eyebrow">{item.year}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div>
       </section>
 
       <section className="planning-year">
@@ -123,7 +158,12 @@ export default function Planejamento() {
     </> : <section className="areas-section">
       <span className="eyebrow">SUA TRAJETÓRIA</span><h2>Histórico de planejamentos</h2>
       <p className="planning-footnote">Cada ano encerrado fica preservado com as metas, projetos, resultados e aprendizados registrados no fechamento.</p>
-      {plansLoading ? <p>Carregando histórico…</p> : archived.length === 0 ? <div className="card"><strong>Seu histórico começa no primeiro fechamento anual.</strong><p>Quando encerrar um planejamento, ele aparecerá aqui sem perder os registros originais.</p></div> :
+      <article className="card" style={{marginBottom:12}}>
+        <div className="area-card-top"><h2>2026 · Registro importado do Notion</h2><span className="area-number">Histórico de origem</span></div>
+        <p>O documento de 2026 registra como concluídos: viagem ao Peru, aprovação nas fases 1 e 2 da FTMO e retomada do inglês. Também registra a aprovação em avaliações de mesas proprietárias e a construção da estratégia própria. Os demais itens permanecem como pendentes ou sem confirmação no arquivo original.</p>
+        <p className="planning-footnote">Este é um retrato do documento enviado, não uma auditoria retroativa de resultados. O fechamento anual poderá complementar esse registro com seu balanço e aprendizados.</p>
+      </article>
+      {plansLoading ? <p>Carregando histórico…</p> : archived.length === 0 ? <div className="card"><strong>Seu histórico de fechamentos começa aqui.</strong><p>O registro de 2026 importado do Notion está acima. Os próximos anos encerrados aparecerão aqui com metas, resultados e aprendizados preservados.</p></div> :
         archived.map(plan=><article className="card" key={plan.id} style={{marginBottom:12}}>
           <div className="area-card-top"><h2>{plan.year}</h2><span className="area-number">Encerrado</span></div>
           <p><strong>{plan.goalsSnapshot?.filter(g=>g.status==='concluida').length ?? 0}</strong> metas concluídas de {plan.goalsSnapshot?.length ?? 0} registradas.</p>
