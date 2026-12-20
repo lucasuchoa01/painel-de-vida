@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { usePages } from '../hooks/usePages'
+import { useIdeas } from '../hooks/useIdeas'
+import IdeasBlock from '../components/IdeasBlock'
 import { FreePage, FreeSectionType } from '../types'
 
 export default function PaginaLivre() {
+  const ideas = useIdeas()
   const {
     pages, loading,
     createPage, updatePage, deletePage,
@@ -48,7 +51,27 @@ export default function PaginaLivre() {
   if (!currentPage) {
     return (
       <div className="page">
-        <h1 className="page-title">📄 Página Livre</h1>
+        <h1 className="page-title">📄 Páginas e anotações</h1>
+
+        <section className="card" style={{ marginBottom: 18 }}>
+          <div className="section-header">
+            <div className="section-title" style={{ color: 'var(--amber)' }}>
+              💡 Ideias livres
+              <span className="section-count">{ideas.items.length}</span>
+            </div>
+          </div>
+          <p style={{ fontSize: '0.8rem', color: 'var(--text-3)', marginBottom: 14 }}>
+            Um espaço rápido para guardar ideias e pensamentos, sem precisar organizar tudo agora.
+          </p>
+          <IdeasBlock
+            items={ideas.items.map(i => ({ id: i.id, content: i.content }))}
+            onAdd={ideas.add}
+            onRemove={ideas.remove}
+            placeholder="Anote uma ideia..."
+            field="content"
+            color="var(--amber)"
+          />
+        </section>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
