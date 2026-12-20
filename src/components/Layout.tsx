@@ -4,7 +4,7 @@ import { NavLink, useLocation } from 'react-router-dom'
 const groups = [
   { title: 'VISÃO GERAL', items: [{ to: '/', label: 'Central de comando', icon: '⌂', exact: true }] },
   { title: 'PLANEJAMENTO', items: [{ to: '/planejamento', label: 'Planejamento de vida', icon: '◎' }, { to: '/direcao', label: 'Direção e valores', icon: '⌖' }] },
-  { title: 'ORGANIZAÇÃO', items: [{ to: '/hoje', label: 'Tarefas de hoje', icon: '◈' }, { to: '/rotina', label: 'Rotina', icon: '◷' }, { to: '/fim-de-semana', label: 'Fim de semana', icon: '✦' }, { to: '/limpar', label: 'Limpar a cabeça', icon: '⌁' }] },
+  { title: 'ORGANIZAÇÃO', items: [{ to: '/hoje', label: 'Tarefas de hoje', icon: '◈' }, { to: '/rotina', label: 'Rotina', icon: '◷' }, { to: '/fim-de-semana', label: 'Fim de semana', icon: '✦' }] },
   { title: 'EVOLUÇÃO', items: [{ to: '/evolucao', label: 'Acompanhamento', icon: '↗' }] },
   { title: 'ESPAÇO PESSOAL', items: [{ to: '/livre', label: 'Páginas e anotações', icon: '▤' }] },
 ]
