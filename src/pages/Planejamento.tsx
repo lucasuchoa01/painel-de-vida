@@ -1,21 +1,98 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { useDirection } from '../hooks/useDirection'
+import { Goal, LifeProject, usePlanning } from '../hooks/usePlanning'
 
-const areas = [
-  { icon: '◈', name: 'Carreira e finanças', goal: 'Construir patrimônio e avançar na independência financeira.', items: ['Evoluir a consistência no trading', 'Ampliar capital financiado', 'Manter foco no crescimento patrimonial'] },
-  { icon: '⌁', name: 'Saúde e corpo', goal: 'Ganhar força, saúde e evolução física sustentável.', items: ['Manter musculação consistente', 'Buscar evolução em direção aos 80 kg', 'Cuidar da recuperação e do condicionamento'] },
-  { icon: '文', name: 'Desenvolvimento pessoal', goal: 'Aprender, ampliar repertório e ganhar autonomia.', items: ['Desenvolver inglês para viagens e conversação', 'Considerar iniciar espanhol', 'Manter curiosidade e aprendizado contínuo'] },
-  { icon: '✈', name: 'Experiências e viagens', goal: 'Conhecer lugares e viver experiências marcantes.', items: ['Planejar uma viagem à Patagônia', 'Explorar novos destinos e trilhas', 'Fazer dos 30 anos uma experiência especial'] },
-  { icon: '♡', name: 'Relacionamentos e vida social', goal: 'Cultivar conexões e ampliar a vida fora do trabalho.', items: ['Conhecer pessoas novas', 'Sair mais e criar oportunidades de convivência', 'Dedicar tempo a amigos e família'] },
-  { icon: '✦', name: 'Hobbies e lazer', goal: 'Ter atividades que tragam prazer, desafio e equilíbrio.', items: ['Experimentar tênis, futvôlei ou artes marciais', 'Reservar espaço para trilhas e atividades ao ar livre'] },
-]
+const areas = ['Carreira e finanças', 'Saúde e corpo', 'Desenvolvimento pessoal', 'Relacionamentos e família', 'Experiências e viagens', 'Hobbies e lazer']
 
 export default function Planejamento() {
+  const { direction, saveDirection } = useDirection()
+  const { goals, projects, loading, addGoal, updateGoal, deleteGoal, addProject, updateProject, deleteProject } = usePlanning()
+  const [goalTitle, setGoalTitle] = useState('')
+  const [goalArea, setGoalArea] = useState(areas[0])
+  const [goalDate, setGoalDate] = useState('2027-12-31')
+  const [projectTitle, setProjectTitle] = useState('')
+  const [projectGoal, setProjectGoal] = useState('')
+  const [editingDirection, setEditingDirection] = useState(false)
+  const [directionText, setDirectionText] = useState('')
+  const [error, setError] = useState('')
+
+  async function createGoal(e: React.FormEvent) {
+    e.preventDefault(); setError('')
+    try {
+      await addGoal({ title: goalTitle.trim(), area: goalArea, description: '', targetDate: goalDate, status: 'ativa' })
+      setGoalTitle('')
+    } catch { setError('Não foi possível salvar a meta. Verifique as regras do Firebase.') }
+  }
+  async function createProject(e: React.FormEvent) {
+    e.preventDefault(); setError('')
+    if (!projectGoal) return
+    try {
+      await addProject({ title: projectTitle.trim(), goalId: projectGoal, description: '', targetDate: '', status: 'em_andamento' })
+      setProjectTitle('')
+    } catch { setError('Não foi possível salvar o projeto.') }
+  }
+  async function saveDirectionText(e: React.FormEvent) {
+    e.preventDefault()
+    try {
+      await saveDirection({ lifeDirection: directionText, idealSelf: direction?.idealSelf || '', weeklyFocus: direction?.weeklyFocus || [], values: direction?.values || [], currentIncome: (direction as any)?.currentIncome || [], shouldIncome: (direction as any)?.shouldIncome || [] })
+      setEditingDirection(false)
+    } catch { setError('Não foi possível salvar sua direção.') }
+  }
+
   return <div className="page page-wide fade-in planning-page">
-    <div className="page-kicker"><Link to="/">Central de comando</Link><span>/</span> Planejamento de vida</div>
-    <header className="planning-hero"><span className="eyebrow">VISÃO • ESCOLHAS • AÇÃO</span><h1>Planejamento de vida</h1><p>Um lugar para transformar sua visão de futuro em prioridades, metas e projetos concretos.</p><div className="north-star"><span className="eyebrow">MINHA DIREÇÃO</span><strong>Viver de trading e viajar o mundo.</strong><small>Construir liberdade para escolher como viver, trabalhar e explorar o mundo.</small></div></header>
-    <section className="planning-year"><div><span className="eyebrow">PLANO ANUAL</span><h2>2027 <span className="draft-label">Ponto de partida</span></h2><p>Uma primeira organização das prioridades já conversadas. Tudo aqui deve poder ser ajustado conforme o ano evoluir.</p></div><div className="year-priority"><span>PRIORIDADE CENTRAL</span><strong>Liberdade financeira com qualidade de vida.</strong></div></section>
-    <section className="areas-section"><div className="section-heading"><div><span className="eyebrow">VISÃO POR ÁREA</span><h2>As áreas da minha vida</h2></div><span className="section-note">6 áreas para acompanhar</span></div><div className="area-grid">{areas.map((area, index) => <article className="area-card" key={area.name}><div className="area-card-top"><span className="area-icon">{area.icon}</span><span className="area-number">{String(index + 1).padStart(2, '0')}</span></div><h3>{area.name}</h3><p>{area.goal}</p><ul>{area.items.map(item => <li key={item}>{item}</li>)}</ul></article>)}</div></section>
-    <section className="planning-roadmap"><div className="section-heading"><div><span className="eyebrow">DO PLANO À EXECUÇÃO</span><h2>Como vamos organizar</h2></div></div><div className="roadmap-grid"><div><span>01</span><strong>Objetivos anuais</strong><p>O que quero ter alcançado até o fim de 2027.</p></div><div><span>02</span><strong>Metas trimestrais</strong><p>Resultados mensuráveis para manter o ano no rumo.</p></div><div><span>03</span><strong>Projetos</strong><p>Iniciativas que tornam as metas possíveis.</p></div><div><span>04</span><strong>Ações e hábitos</strong><p>O que entra na rotina e no acompanhamento semanal.</p></div></div></section>
-    <p className="planning-footnote">Esta é a estrutura inicial do planejamento. A edição, persistência e importação do conteúdo completo do Notion entram na próxima etapa, após validação das regras do Firebase.</p>
+    <div className="page-kicker"><a href="/">Central de comando</a><span>/</span> Planejamento de vida</div>
+    <header className="planning-hero">
+      <span className="eyebrow">VISÃO • ESCOLHAS • AÇÃO</span><h1>Planejamento de vida</h1>
+      <p>Transforme sua direção em metas e projetos concretos.</p>
+      <div className="north-star">
+        <span className="eyebrow">MINHA DIREÇÃO</span>
+        {editingDirection ? <form onSubmit={saveDirectionText} style={{display:'grid',gap:10}}>
+          <input value={directionText} onChange={e=>setDirectionText(e.target.value)} placeholder="Qual é sua direção de vida?" required />
+          <div><button className="btn btn-primary" type="submit">Salvar</button> <button className="btn btn-ghost" type="button" onClick={()=>setEditingDirection(false)}>Cancelar</button></div>
+        </form> : <><strong>{direction?.lifeDirection || 'Defina sua direção de vida.'}</strong><small>{direction?.idealSelf || 'Sua visão de futuro começa aqui.'}</small><button className="btn btn-ghost btn-sm" onClick={()=>{setDirectionText(direction?.lifeDirection || '');setEditingDirection(true)}}>Editar direção</button></>}
+      </div>
+    </header>
+
+    <section className="planning-year">
+      <div><span className="eyebrow">PLANO ANUAL</span><h2>2027</h2><p>Liberdade financeira com qualidade de vida.</p></div>
+      <div className="year-priority"><span>ESTRUTURA</span><strong>Direção → Metas → Projetos → Ações</strong></div>
+    </section>
+
+    <section className="areas-section">
+      <div className="section-heading"><div><span className="eyebrow">METAS</span><h2>Minhas metas</h2></div><span className="section-note">{goals.length} cadastradas</span></div>
+      <form className="card" onSubmit={createGoal} style={{display:'grid',gap:10,marginBottom:16}}>
+        <input value={goalTitle} onChange={e=>setGoalTitle(e.target.value)} placeholder="Ex.: Alcançar R$ 1 milhão de patrimônio" required />
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+          <select value={goalArea} onChange={e=>setGoalArea(e.target.value)}>{areas.map(area=><option key={area}>{area}</option>)}</select>
+          <input type="date" value={goalDate} onChange={e=>setGoalDate(e.target.value)} />
+        </div>
+        <button className="btn btn-primary" type="submit">Adicionar meta</button>
+      </form>
+      {loading ? <p>Carregando planejamento…</p> : goals.length === 0 ? <p className="planning-footnote">Ainda não há metas cadastradas. Comece adicionando uma acima.</p> :
+        <div className="area-grid">{goals.map(goal=><article className="area-card" key={goal.id}>
+          <div className="area-card-top"><span className="area-icon">◎</span><span className="area-number">{goal.status}</span></div>
+          <h3>{goal.title}</h3><p>{goal.area} · prazo {goal.targetDate || 'não definido'}</p>
+          <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+            <button className="btn btn-ghost btn-sm" onClick={()=>updateGoal(goal.id,{status:goal.status==='concluida'?'ativa':'concluida'})}>{goal.status==='concluida'?'Reabrir':'Concluir'}</button>
+            <button className="btn btn-ghost btn-sm" onClick={()=>deleteGoal(goal.id).catch(e=>setError(e.message))}>Excluir</button>
+          </div>
+        </article>)}</div>}
+    </section>
+
+    <section className="areas-section">
+      <div className="section-heading"><div><span className="eyebrow">EXECUÇÃO</span><h2>Projetos</h2></div><span className="section-note">{projects.length} cadastrados</span></div>
+      <form className="card" onSubmit={createProject} style={{display:'grid',gap:10,marginBottom:16}}>
+        <input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} placeholder="Nome do projeto" required />
+        <select value={projectGoal} onChange={e=>setProjectGoal(e.target.value)} required><option value="">Vincular a uma meta</option>{goals.map(goal=><option key={goal.id} value={goal.id}>{goal.title}</option>)}</select>
+        <button className="btn btn-primary" type="submit" disabled={!goals.length}>Adicionar projeto</button>
+      </form>
+      {projects.map(project=><div className="card" key={project.id} style={{marginBottom:8,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+        <div style={{flex:1,minWidth:180}}><strong>{project.title}</strong><p style={{margin:'4px 0',color:'var(--text-3)',fontSize:'.8rem'}}>Meta: {goals.find(g=>g.id===project.goalId)?.title || 'Meta não encontrada'}</p></div>
+        <button className="btn btn-ghost btn-sm" onClick={()=>updateProject(project.id,{status:project.status==='concluido'?'em_andamento':'concluido'})}>{project.status==='concluido'?'Reabrir':'Concluir'}</button>
+        <button className="btn btn-ghost btn-sm" onClick={()=>deleteProject(project.id)}>Excluir</button>
+      </div>)}
+    </section>
+    {error && <p style={{color:'var(--red)'}}>{error}</p>}
+    <p className="planning-footnote">As metas e projetos são salvos na sua conta. Próxima integração: transformar projetos em tarefas no módulo Hoje.</p>
   </div>
 }
