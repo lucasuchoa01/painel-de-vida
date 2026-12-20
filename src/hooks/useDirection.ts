@@ -10,28 +10,41 @@ export function useDirection() {
   const { user } = useAuth()
   const [direction, setDirection] = useState<Direction | null>(null)
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!user) return
+    if (!user) {
+      setDirection(null)
+      setLoading(false)
+      setError(null)
+      return
+    }
+
+    setLoading(true)
+    setError(null)
     const q = query(collection(db, 'direction'), where('userId', '==', user.uid))
     const unsub = onSnapshot(q, (snap) => {
-      if (!snap.empty) {
-        const d = snap.docs[0]
-        setDirection({ id: d.id, ...d.data() } as Direction)
-      }
+      const first = snap.docs[0]
+      setDirection(first ? ({ id: first.id, ...first.data() } as Direction) : null)
       setLoading(false)
+      setError(null)
+    }, (err) => {
+      console.error('Erro ao carregar direção:', err)
+      setLoading(false)
+      setError('Não foi possível carregar sua direção.')
     })
+
     return unsub
   }, [user])
 
   const saveDirection = async (data: {
-  lifeDirection: string
-  idealSelf: string
-  weeklyFocus: string[]
-  values: string[]
-  currentIncome: string[]
-  shouldIncome: string[]
-}) => {
+    lifeDirection: string
+    idealSelf: string
+    weeklyFocus: string[]
+    values: string[]
+    currentIncome: string[]
+    shouldIncome: string[]
+  }) => {
     if (!user) return
     if (direction?.id) {
       await updateDoc(doc(db, 'direction', direction.id), {
@@ -47,5 +60,5 @@ export function useDirection() {
     }
   }
 
-  return { direction, loading, saveDirection }
+  return { direction, loading, error, saveDirection }
 }
