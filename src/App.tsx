@@ -4,8 +4,6 @@ import Layout from './components/Layout'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Hoje from './pages/Hoje'
-import LimparCabeca from './pages/LimparCabeca'
-import Direcao from './pages/Direcao'
 import Evolucao from './pages/Evolucao'
 import PaginaLivre from './pages/PaginaLivre'
 import Rotina from './pages/Rotina'
@@ -21,8 +19,6 @@ function PrivateRoutes() {
     <Route path="/planejamento" element={<Planejamento />} />
     <Route path="/rotina" element={<Rotina />} />
     <Route path="/fim-de-semana" element={<FimDeSemana />} />
-    <Route path="/limpar" element={<LimparCabeca />} />
-    <Route path="/direcao" element={<Direcao />} />
     <Route path="/evolucao" element={<Evolucao />} />
     <Route path="/livre" element={<PaginaLivre />} />
     <Route path="*" element={<Navigate to="/" />} />
