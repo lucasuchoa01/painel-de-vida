@@ -92,8 +92,11 @@ export default function DirectionBlock({ direction, onSave }: Props) {
 
   const handleSave = async () => {
     setSaving(true)
-
-    setSaving(false)
+    try {
+      await onSave({ lifeDirection, idealSelf, weeklyFocus: [], values: [], currentIncome, shouldIncome })
+    } finally {
+      setSaving(false)
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
