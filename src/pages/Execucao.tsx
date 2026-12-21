@@ -167,33 +167,26 @@ export default function Planejamento() {
         {nextAction&&<label style={{fontSize:'.75rem'}}>Quando fazer a próxima ação<input type="date" value={firstActionDate} onChange={e=>setFirstActionDate(e.target.value)} /></label>}
         <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><button type="button" className="btn btn-ghost" onClick={resetForm}>Cancelar</button><button className="btn btn-primary" disabled={saving}>{saving?'Salvando…':'Salvar objetivo'}</button></div>
       </form>}
-      <div className="card" style={{marginBottom:18}}>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
-          <strong>Adicionar do planejamento do 1º trimestre</strong>
-          <span className="planning-footnote">Sugestões do Notion</span>
-        </div>
-        <div style={{display:'grid',gap:0,marginTop:8}}>
-          {suggestions.map(item=>{
-            const exists=projects.some(p=>p.title===item.title)
-            return <div key={item.title} style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',padding:'9px 0',borderTop:'1px solid var(--border)'}}>
-              <div style={{minWidth:0}}><strong style={{fontSize:'.84rem'}}>{item.title}</strong><small style={{display:'block',color:'var(--text-3)'}}>{item.category} · 1º trimestre</small></div>
-              <button className="btn btn-ghost btn-sm" disabled={exists} onClick={()=>addSuggestion(item)}>{exists?'Adicionado':'+ Adicionar'}</button>
-            </div>
-          })}
-        </div>
-      </div>
-      <div className="section-heading" style={{marginTop:22,marginBottom:12}}>
-        <div><span className="eyebrow">ACOMPANHAMENTO</span><h2>Meus objetivos</h2></div>
-      </div>
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
         {([
-          ['todos','Todos',projects.length],
+          ['todos','Todos',projects.length + suggestions.filter(s=>!projects.some(p=>p.title===s.title)).length],
           ['em_andamento','Em andamento',active.length],
           ['futuro','Planejados',future.length],
           ['pausado','Pausados',paused.length],
           ['concluido','Concluídos',done.length],
         ] as const).map(([value,label,count])=><button key={value} className={filter===value?'btn btn-primary btn-sm':'btn btn-ghost btn-sm'} onClick={()=>setFilter(value)}>{label} ({count})</button>)}
       </div>
+      {loading ? <p>Carregando objetivos…</p> : <div style={{display:'grid',gap:12}}>
+        {filter==='todos' && suggestions.filter(item=>!projects.some(p=>p.title===item.title)).map(item=><article className="card" key={'suggestion-'+item.title} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'12px 14px'}}>
+          <div style={{minWidth:0}}>
+            <strong style={{fontSize:'.9rem'}}>{item.title}</strong>
+            <small style={{display:'block',color:'var(--text-3)',fontSize:'.68rem',marginTop:3}}>{item.category} · 1º trimestre de 2027 · Sugestão do Notion</small>
+          </div>
+          <button className="btn btn-ghost btn-sm" onClick={()=>addSuggestion(item)}>+ Adicionar</button>
+        </article>)}
+        {visible.map(card)}
+        {visible.length===0 && (filter!=='todos' || suggestions.every(item=>projects.some(p=>p.title===item.title))) && <div className="card"><p className="planning-footnote">Ainda não há objetivos nesta situação.</p></div>}
+      </div>}
       {loading ? <p>Carregando objetivos…</p> : visible.length===0 ? <div className="card"><p className="planning-footnote">Ainda não há objetivos nesta situação. Adicione uma sugestão do seu planejamento ou crie um novo objetivo.</p></div> :
         <div style={{display:'grid',gap:12}}>{visible.map(card)}</div>}
     </section>
