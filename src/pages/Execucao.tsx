@@ -44,14 +44,20 @@ export default function Planejamento() {
   const future = useMemo(() => projects.filter(p => p.status === 'futuro'), [projects])
   const done = useMemo(() => projects.filter(p => p.status === 'concluido'), [projects])
   const paused = useMemo(() => projects.filter(p => p.status === 'pausado'), [projects])
-  const visible = (filter === 'todos' ? projects : projects.filter(p => p.status === filter)).slice().sort((a,b) => (a.sortOrder ?? 999999) - (b.sortOrder ?? 999999) || Number(b.status === 'em_andamento') - Number(a.status === 'em_andamento') || b.createdAt-a.createdAt)
+  const statusRank = (status: LifeProject['status']) => status === 'em_andamento' ? 0 : status === 'futuro' ? 1 : status === 'pausado' ? 2 : 3
+  const visible = (filter === 'todos' ? projects : projects.filter(p => p.status === filter)).slice().sort((a,b) => statusRank(a.status)-statusRank(b.status) || (a.sortOrder ?? 999999) - (b.sortOrder ?? 999999) || a.createdAt-b.createdAt)
   const moveProject = async (project: LifeProject, direction: -1 | 1) => {
-    const ordered = visible.slice()
-    const index = ordered.findIndex(p => p.id === project.id)
+    const group = visible.filter(p => p.status === project.status).slice()
+    const index = group.findIndex(p => p.id === project.id)
     const target = index + direction
-    if (index < 0 || target < 0 || target >= ordered.length) return
-    const current = ordered[index], neighbor = ordered[target]
-    await Promise.all([updateProject(current.id, { sortOrder: neighbor.sortOrder ?? target }), updateProject(neighbor.id, { sortOrder: current.sortOrder ?? index })])
+    if (index < 0 || target < 0 || target >= group.length) return
+    const [moved] = group.splice(index, 1)
+    group.splice(target, 0, moved)
+    try {
+      await Promise.all(group.map((item, position) => updateProject(item.id, { sortOrder: position })))
+    } catch {
+      setError('Não foi possível salvar a nova ordem. Tente novamente.')
+    }
   }
   const hasPendingAction = (project: LifeProject) => projectTasks(project.id).length > 0 || (!!project.nextAction && !tasks.some(t => t.projectId === project.id))
   const pendingTasks = tasks.filter(t => t.status === 'pendente')
@@ -141,8 +147,8 @@ export default function Planejamento() {
       </div>}
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,borderTop:'1px solid var(--border)',paddingTop:7}}>
         <div style={{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
-          <button className="btn btn-ghost btn-sm" aria-label="Mover para cima" title="Mover para cima" disabled={visible.findIndex(p=>p.id===project.id)===0} onClick={()=>moveProject(project,-1)}>↑</button>
-          <button className="btn btn-ghost btn-sm" aria-label="Mover para baixo" title="Mover para baixo" disabled={visible.findIndex(p=>p.id===project.id)===visible.length-1} onClick={()=>moveProject(project,1)}>↓</button>
+          <button className="btn btn-ghost btn-sm" aria-label="Mover para cima" title="Mover para cima" disabled={visible.filter(p=>p.status===project.status).findIndex(p=>p.id===project.id)===0} onClick={()=>moveProject(project,-1)}>↑</button>
+          <button className="btn btn-ghost btn-sm" aria-label="Mover para baixo" title="Mover para baixo" disabled={visible.filter(p=>p.status===project.status).findIndex(p=>p.id===project.id)===visible.filter(p=>p.status===project.status).length-1} onClick={()=>moveProject(project,1)}>↓</button>
           {project.status === 'futuro' && <button className="btn btn-primary btn-sm" onClick={() => activate(project)}>Iniciar</button>}
           <button className="btn btn-ghost btn-sm" onClick={() => editProject(project)}>Editar</button>
           {project.status === 'em_andamento' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'pausado'})}>Pausar</button>}
