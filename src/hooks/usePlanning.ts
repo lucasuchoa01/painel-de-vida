@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addDoc, collection, deleteDoc, doc, onSnapshot, query, updateDoc, where } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query, updateDoc, where, setDoc } from 'firebase/firestore'
 import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 
@@ -87,4 +87,33 @@ export function useAnnualPlans() {
     })
   }
   return { plans, loading, createPlan, closePlan }
+}
+
+export interface QuarterlyPlan {
+  id: string; userId: string; year: number; quarter: number;
+  focus: string; goalIds: string[]; updatedAt: number; createdAt: number;
+}
+export function useQuarterlyPlans() {
+  const { user } = useAuth()
+  const [quarterlyPlans, setQuarterlyPlans] = useState<QuarterlyPlan[]>([])
+  const [quarterlyLoading, setQuarterlyLoading] = useState(true)
+  useEffect(() => {
+    if (!user) { setQuarterlyPlans([]); setQuarterlyLoading(false); return }
+    setQuarterlyLoading(true)
+    return onSnapshot(query(collection(db, 'quarterly_plans'), where('userId', '==', user.uid)), snap => {
+      setQuarterlyPlans(snap.docs.map(d => ({ id: d.id, ...d.data() } as QuarterlyPlan)))
+      setQuarterlyLoading(false)
+    }, error => { console.error('Erro ao carregar trimestres:', error); setQuarterlyLoading(false) })
+  }, [user])
+  const saveQuarterlyPlan = async (year: number, quarter: number, focus: string, goalIds: string[]) => {
+    if (!user) return
+    const id = user.uid + '_' + year + '_T' + quarter
+    const existing = quarterlyPlans.find(p => p.year === year && p.quarter === quarter)
+    const now = Date.now()
+    await setDoc(doc(db, 'quarterly_plans', id), {
+      userId: user.uid, year, quarter, focus, goalIds,
+      createdAt: existing?.createdAt ?? now, updatedAt: now
+    })
+  }
+  return { quarterlyPlans, quarterlyLoading, saveQuarterlyPlan }
 }
