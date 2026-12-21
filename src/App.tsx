@@ -8,7 +8,7 @@ import Evolucao from './pages/Evolucao'
 import PaginaLivre from './pages/PaginaLivre'
 import Rotina from './pages/Rotina'
 import FimDeSemana from './pages/FimDeSemana'
-import Planejamento from './pages/Planejamento'
+import Execucao from './pages/Execucao'
 
 function PrivateRoutes() {
   const { user } = useAuth()
@@ -16,7 +16,7 @@ function PrivateRoutes() {
   return <Layout><Routes>
     <Route path="/" element={<Dashboard />} />
     <Route path="/hoje" element={<Hoje />} />
-    <Route path="/planejamento" element={<Planejamento />} />
+    <Route path="/planejamento" element={<Execucao />} />
     <Route path="/rotina" element={<Rotina />} />
     <Route path="/fim-de-semana" element={<FimDeSemana />} />
     <Route path="/evolucao" element={<Evolucao />} />
