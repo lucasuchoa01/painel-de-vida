@@ -29,17 +29,20 @@ export function useIncomeSources() {
     if (!user) { setSources([]); setLoading(false); return }
     const q = query(collection(db, 'income_sources'), where('userId', '==', user.uid))
     return onSnapshot(q, snap => {
-      setSources(snap.docs.map(d => ({ id: d.id, ...d.data() } as IncomeSource)).sort((a,b) => b.updatedAt-a.updatedAt))
+      setSources(snap.docs.map(d => ({ id: d.id, ...d.data() } as IncomeSource)).sort((a, b) => b.updatedAt - a.updatedAt))
       setLoading(false)
     }, error => { console.error('Erro ao carregar fontes de renda:', error); setLoading(false) })
   }, [user])
-  const addSource = async (data: Omit<IncomeSource,'id'|'userId'|'createdAt'|'updatedAt'>) => {
-    if (!user) return
-    const now=Date.now()
-    await addDoc(collection(db,'income_sources'),{...data,userId:user.uid,createdAt:now,updatedAt:now})
+
+  const addSource = async (data: Omit<IncomeSource, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => {
+    if (!user) throw new Error('Usuário não autenticado')
+    const now = Date.now()
+    // Firestore não aceita propriedades com valor undefined.
+    const cleanData = Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined))
+    await addDoc(collection(db, 'income_sources'), { ...cleanData, userId: user.uid, createdAt: now, updatedAt: now })
   }
-  const updateSource = async (id:string,data:Partial<Omit<IncomeSource,'id'|'userId'|'createdAt'>>) =>
-    updateDoc(doc(db,'income_sources',id),{...data,updatedAt:Date.now()})
-  const deleteSource = async (id:string) => deleteDoc(doc(db,'income_sources',id))
+  const updateSource = async (id: string, data: Partial<Omit<IncomeSource, 'id' | 'userId' | 'createdAt'>>) =>
+    updateDoc(doc(db, 'income_sources', id), { ...data, updatedAt: Date.now() })
+  const deleteSource = async (id: string) => deleteDoc(doc(db, 'income_sources', id))
   return { sources, loading, addSource, updateSource, deleteSource }
 }
