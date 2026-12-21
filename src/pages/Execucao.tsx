@@ -58,11 +58,8 @@ export default function Planejamento() {
     if (!title.trim()) return
     setSaving(true); setError('')
     try {
-      const created = { title: title.trim(), category, description: description.trim(), startDate, nextAction: nextAction.trim(), targetDate, status: 'futuro' as const }
-      const projectId = await addProject({ ...created, goalId: '' })
-      if (nextAction.trim() && firstActionDate) {
-        await addTask({ title: nextAction.trim(), description: 'Primeira ação do projeto: ' + title.trim(), date: firstActionDate, priority: 'media', impact: 'neutro', projectId, projectTitle: title.trim() })
-      }
+      const created = { title: title.trim(), category, description: description.trim(), startDate, nextAction: nextAction.trim(), nextActionDate: firstActionDate, targetDate, status: 'futuro' as const }
+      await addProject({ ...created, goalId: '' })
       resetForm()
     } catch { setError('Não foi possível salvar o projeto. Tente novamente.') }
     finally { setSaving(false) }
@@ -76,8 +73,12 @@ export default function Planejamento() {
   }
 
   async function activate(project: LifeProject) {
-    try { await updateProject(project.id, { status: 'em_andamento', startDate: project.startDate || format(new Date(), 'yyyy-MM-dd') }) }
-    catch { setError('Não foi possível iniciar o projeto.') }
+    try {
+      await updateProject(project.id, { status: 'em_andamento', startDate: project.startDate || format(new Date(), 'yyyy-MM-dd') })
+      if (project.nextAction && !tasks.some(t => t.projectId === project.id && t.status === 'pendente')) {
+        await addTask({ title: project.nextAction, description: 'Primeira ação do projeto: ' + project.title, date: project.nextActionDate || project.startDate || format(new Date(), 'yyyy-MM-dd'), priority: 'media', impact: 'neutro', projectId: project.id, projectTitle: project.title })
+      }
+    } catch { setError('Não foi possível iniciar o projeto.') }
   }
 
   function openTask(projectId: string) { setSelectedProject(projectId); setShowQuickAdd(true) }
