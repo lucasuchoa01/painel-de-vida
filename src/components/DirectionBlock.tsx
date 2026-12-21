@@ -58,10 +58,6 @@ interface Props {
 export default function DirectionBlock({ direction, onSave }: Props) {
   const [lifeDirection, setLifeDirection] = useState('')
   const [idealSelf, setIdealSelf] = useState('')
-  const [weeklyFocusInput, setWeeklyFocusInput] = useState('')
-  const [weeklyFocus, setWeeklyFocus] = useState<string[]>([])
-  const [valuesInput, setValuesInput] = useState('')
-  const [values, setValues] = useState<string[]>([])
   const [currentIncomeInput, setCurrentIncomeInput] = useState('')
   const [currentIncome, setCurrentIncome] = useState<string[]>([])
   const [shouldIncomeInput, setShouldIncomeInput] = useState('')
@@ -73,28 +69,12 @@ export default function DirectionBlock({ direction, onSave }: Props) {
     if (direction) {
       setLifeDirection(direction.lifeDirection ?? '')
       setIdealSelf(direction.idealSelf ?? '')
-      setWeeklyFocus(direction.weeklyFocus ?? [])
-      setValues(direction.values ?? [])
       const ci = (direction as any).currentIncome
       const si = (direction as any).shouldIncome
       setCurrentIncome(Array.isArray(ci) ? ci : ci ? [ci] : [])
       setShouldIncome(Array.isArray(si) ? si : si ? [si] : [])
     }
   }, [direction])
-
-  const addFocus = () => {
-    if (weeklyFocusInput.trim() && weeklyFocus.length < 3) {
-      setWeeklyFocus([...weeklyFocus, weeklyFocusInput.trim()])
-      setWeeklyFocusInput('')
-    }
-  }
-
-  const addValue = () => {
-    if (valuesInput.trim()) {
-      setValues([...values, valuesInput.trim()])
-      setValuesInput('')
-    }
-  }
 
   const addCurrentIncome = () => {
     if (currentIncomeInput.trim()) {
@@ -112,8 +92,11 @@ export default function DirectionBlock({ direction, onSave }: Props) {
 
   const handleSave = async () => {
     setSaving(true)
-    await onSave({ lifeDirection, idealSelf, weeklyFocus, values, currentIncome, shouldIncome })
-    setSaving(false)
+    try {
+      await onSave({ lifeDirection, idealSelf, weeklyFocus: [], values: [], currentIncome, shouldIncome })
+    } finally {
+      setSaving(false)
+    }
     setSaved(true)
     setTimeout(() => setSaved(false), 2000)
   }
@@ -135,32 +118,6 @@ export default function DirectionBlock({ direction, onSave }: Props) {
         </label>
         <SectionHint text="Como a versão ideal de você age? Quais hábitos tem? Como se sente?" />
         <textarea rows={3} placeholder="Ex: Acorda cedo, opera com disciplina, não opera no impulso..." value={idealSelf} onChange={(e) => setIdealSelf(e.target.value)} />
-      </div>
-
-      <div>
-        <label style={{ fontSize: '0.75rem', color: 'var(--blue)', display: 'block', marginBottom: 4, fontWeight: 600 }}>
-          🎯 FOCO DA SEMANA <span style={{ color: 'var(--text-3)' }}>(máx. 3)</span>
-        </label>
-        <SectionHint text="O que você precisa avançar ESSA semana para chegar mais perto do seu objetivo?" />
-        <ListInput value={weeklyFocusInput} onChange={setWeeklyFocusInput} onAdd={addFocus} placeholder="Adicionar foco..." disabled={weeklyFocus.length >= 3} />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {weeklyFocus.map((f, i) => (
-            <Pill key={i} text={f} onRemove={() => setWeeklyFocus(weeklyFocus.filter((_, j) => j !== i))} />
-          ))}
-        </div>
-      </div>
-
-      <div>
-        <label style={{ fontSize: '0.75rem', color: 'var(--green)', display: 'block', marginBottom: 4, fontWeight: 600 }}>
-          ⚡ VALORES / LEMBRETES FIXOS
-        </label>
-        <SectionHint text="Princípios que você não abre mão. Aparecem todo dia na tela inicial como âncoras mentais." />
-        <ListInput value={valuesInput} onChange={setValuesInput} onAdd={addValue} placeholder="Ex: Disciplina é liberdade" />
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {values.map((v, i) => (
-            <Pill key={i} text={v} onRemove={() => setValues(values.filter((_, j) => j !== i))} />
-          ))}
-        </div>
       </div>
 
       <div style={{ borderTop: '1px solid var(--border)', paddingTop: 24 }}>
