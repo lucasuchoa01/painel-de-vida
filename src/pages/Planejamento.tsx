@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import DirectionBlock from '../components/DirectionBlock'
 import { useDirection } from '../hooks/useDirection'
-import { useAnnualPlans, usePlanning } from '../hooks/usePlanning'
+import { useAnnualPlans, useQuarterlyPlans, usePlanning } from '../hooks/usePlanning'
+import { useTasks } from '../hooks/useTasks'
 import type { AnnualPlan } from '../hooks/usePlanning'
 
 const areas = ['Carreira e finanças', 'Saúde e corpo', 'Desenvolvimento pessoal', 'Relacionamentos e família', 'Experiências e viagens', 'Hobbies e lazer']
@@ -37,6 +38,8 @@ export default function Planejamento() {
   const { direction, loading: directionLoading, error: directionError, saveDirection } = useDirection()
   const { goals, projects, loading, addGoal, updateGoal, deleteGoal, addProject, updateProject, deleteProject } = usePlanning()
   const { plans, loading: plansLoading, createPlan, closePlan } = useAnnualPlans()
+  const { quarterlyPlans, saveQuarterlyPlan } = useQuarterlyPlans()
+  const { tasks } = useTasks()
   const [year, setYear] = useState(2027)
   const [goalTitle, setGoalTitle] = useState('')
   const [goalArea, setGoalArea] = useState(areas[0])
@@ -48,6 +51,17 @@ export default function Planejamento() {
   const [error, setError] = useState('')
   const [view, setView] = useState<'atual'|'historico'>('atual')
   const annualPlan = plans.find(p => p.year === year)
+  const [quarter, setQuarter] = useState(1)
+  const [quarterFocus, setQuarterFocus] = useState('')
+  const [quarterGoalIds, setQuarterGoalIds] = useState<string[]>([])
+  const [quarterSaved, setQuarterSaved] = useState(false)
+  const currentQuarterPlan = quarterlyPlans.find(p => p.year === year && p.quarter === quarter)
+  useEffect(() => { setQuarterFocus(currentQuarterPlan?.focus ?? ''); setQuarterGoalIds(currentQuarterPlan?.goalIds ?? []); setQuarterSaved(false) }, [currentQuarterPlan?.id, currentQuarterPlan?.updatedAt, year, quarter])
+  const priorityGoals = yearGoals.filter(g => quarterGoalIds.includes(g.id))
+  const projectsForPriority = yearProjects.filter(p => quarterGoalIds.includes(p.goalId))
+  const tasksForProject = (projectId: string) => tasks.filter(t => t.projectId === projectId)
+  const unprojectedGoals = yearGoals.filter(g => g.status === 'ativa' && !yearProjects.some(p => p.goalId === g.id))
+  const projectsWithoutTasks = yearProjects.filter(p => p.status === 'em_andamento' && tasksForProject(p.id).length === 0)
   const yearGoals = useMemo(() => goals.filter(g => (g.year ?? 2027) === year), [goals, year])
   const yearProjects = useMemo(() => projects.filter(p => (p.year ?? 2027) === year), [projects, year])
   const archived = plans.filter(p => p.status === 'encerrado')
@@ -134,7 +148,37 @@ export default function Planejamento() {
             </article>)}</div>}
         </section>
 
+        
         <section className="areas-section">
+          <div className="section-heading"><div><span className="eyebrow">ETAPA 3 • PRIORIDADES</span><h2>Planejamento trimestral</h2></div></div>
+          <div className="card" style={{display:'grid',gap:14}}>
+            <p className="planning-footnote">Escolha poucas metas para concentrar energia nos próximos três meses. O restante continua no planejamento anual, sem virar obrigação imediata.</p>
+            <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+              <label htmlFor="quarter-select">Trimestre</label>
+              <select id="quarter-select" value={quarter} onChange={e=>setQuarter(Number(e.target.value))} style={{maxWidth:180}}>
+                <option value={1}>1º trimestre · Jan–Mar</option><option value={2}>2º trimestre · Abr–Jun</option><option value={3}>3º trimestre · Jul–Set</option><option value={4}>4º trimestre · Out–Dez</option>
+              </select><strong>{year}</strong>
+            </div>
+            <label htmlFor="quarter-focus">Resultado principal que quero alcançar neste trimestre</label>
+            <textarea id="quarter-focus" rows={3} value={quarterFocus} onChange={e=>setQuarterFocus(e.target.value)} placeholder="Quais resultados concretos você quer alcançar?" />
+            <div><strong>Metas prioritárias do trimestre</strong><p className="planning-footnote">Selecione as metas anuais que realmente terão foco neste período.</p>
+              {yearGoals.filter(g=>g.status==='ativa').map(goal=><label key={goal.id} style={{display:'flex',gap:10,alignItems:'center',padding:'8px 0',borderBottom:'1px solid var(--border)'}}>
+                <input type="checkbox" checked={quarterGoalIds.includes(goal.id)} onChange={e=>setQuarterGoalIds(ids=>e.target.checked?[...ids,goal.id]:ids.filter(id=>id!==goal.id))} /><span>{goal.title}</span><small style={{marginLeft:'auto',color:'var(--text-3)'}}>{goal.area}</small>
+              </label>)}
+              {yearGoals.filter(g=>g.status==='ativa').length===0&&<p className="planning-footnote">Cadastre suas metas anuais primeiro para selecioná-las aqui.</p>}
+            </div>
+            <button className="btn btn-primary" onClick={async()=>{try{await saveQuarterlyPlan(year,quarter,quarterFocus,quarterGoalIds);setQuarterSaved(true);setError('')}catch{setError('Não foi possível salvar o planejamento trimestral.')}}}>Salvar prioridades do trimestre</button>
+            {quarterSaved&&<span style={{color:'var(--green)',fontSize:'.82rem'}}>✓ Planejamento trimestral salvo.</span>}
+          </div>
+          <div className="area-grid" style={{marginTop:14}}>
+            <article className="area-card"><span className="eyebrow">ACOMPANHAMENTO</span><h3>{priorityGoals.length} metas prioritárias</h3><p>{projectsForPriority.length} projetos vinculados a essas metas.</p></article>
+            <article className="area-card"><span className="eyebrow">PRECISA DE UM PROJETO</span><h3>{unprojectedGoals.length} metas sem projeto</h3><p>Metas ativas que ainda não foram transformadas em um plano de execução.</p></article>
+            <article className="area-card"><span className="eyebrow">PRÓXIMO PASSO</span><h3>{projectsWithoutTasks.length} projetos sem tarefas</h3><p>Projetos em andamento que ainda precisam de uma próxima ação cadastrada.</p></article>
+          </div>
+          {projectsForPriority.length>0&&<div className="card" style={{marginTop:14}}><strong>Projetos ligados às prioridades</strong>{projectsForPriority.map(project=><div key={project.id} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'9px 0',borderBottom:'1px solid var(--border)',flexWrap:'wrap'}}><span>{project.title}</span><small style={{color:'var(--text-3)'}}>{tasksForProject(project.id).filter(t=>t.status==='concluida').length}/{tasksForProject(project.id).length} tarefas concluídas</small></div>)}</div>}
+        </section>
+
+<section className="areas-section">
           <div className="section-heading"><div><span className="eyebrow">ETAPA 3 • EXECUÇÃO</span><h2>Projetos</h2></div><span className="section-note">{yearProjects.length} cadastrados</span></div>
           <form className="card" onSubmit={createProject} style={{display:'grid',gap:10,marginBottom:16}}>
             <input value={projectTitle} onChange={e=>setProjectTitle(e.target.value)} placeholder="Nome do projeto" required />
