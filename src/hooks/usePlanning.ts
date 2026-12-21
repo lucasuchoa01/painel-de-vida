@@ -76,7 +76,8 @@ export function usePlanning() {
   const addProject = async (data: Omit<LifeProject, 'id'|'userId'|'createdAt'|'updatedAt'>) => {
     if (!user) return
     const now = Date.now()
-    await addDoc(collection(db, 'projects'), { ...data, userId: user.uid, createdAt: now, updatedAt: now })
+    const ref = await addDoc(collection(db, 'projects'), { ...data, userId: user.uid, createdAt: now, updatedAt: now })
+    return ref.id
   }
   const updateProject = async (id: string, data: Partial<Pick<LifeProject,'goalId'|'title'|'description'|'category'|'startDate'|'nextAction'|'targetDate'|'status'>>) =>
     updateDoc(doc(db, 'projects', id), { ...data, updatedAt: Date.now() })
