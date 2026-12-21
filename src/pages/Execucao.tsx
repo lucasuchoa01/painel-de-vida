@@ -87,42 +87,50 @@ export default function Planejamento() {
     const list = projectTasks(project.id)
     const projectDone = tasks.filter(t => t.projectId === project.id && t.status === 'concluida').length
     const total = list.length + projectDone
-    return <article className="card" key={project.id} style={{display:'grid',gap:12}}>
-      <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'flex-start',flexWrap:'wrap'}}>
-        <div style={{minWidth:0,flex:1}}>
-          <div style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',marginBottom:7}}>
-            <span className="eyebrow">{project.category || 'PROJETO'}</span>
-            <span className="tag">{project.status === 'futuro' ? 'A iniciar' : project.status === 'concluido' ? 'Concluído' : project.status === 'pausado' ? 'Pausado' : 'Em andamento'}</span>
-          </div>
-          <h3 style={{margin:'0 0 6px'}}>{project.title}</h3>
-          {project.description && <p style={{color:'var(--text-2)',fontSize:'.85rem',margin:0}}>{project.description}</p>}
-        </div>
-        {project.status === 'futuro' && <button className="btn btn-primary btn-sm" onClick={() => activate(project)}>Iniciar projeto</button>}
-        {project.status === 'em_andamento' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'pausado'})}>Pausar</button>}
-        {project.status === 'pausado' && <button className="btn btn-primary btn-sm" onClick={() => updateProject(project.id,{status:'em_andamento'})}>Retomar</button>}
-        {project.status === 'concluido' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'em_andamento'})}>Reabrir</button>}
+    const statusLabel = project.status === 'futuro' ? 'Planejado' : project.status === 'concluido' ? 'Concluído' : project.status === 'pausado' ? 'Pausado' : 'Em andamento'
+    return <article className="card" key={project.id} style={{display:'grid',gap:8,padding:'12px 14px'}}>
+      <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center'}}>
+        <h3 style={{margin:0,fontSize:'1rem',lineHeight:1.3,minWidth:0}}>{project.title}</h3>
+        <span className="tag" style={{fontSize:'.68rem',padding:'3px 8px',whiteSpace:'nowrap'}}>{statusLabel}</span>
       </div>
-      <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:'.76rem',color:'var(--text-3)'}}>
-        <span>Início: {dateLabel(project.startDate)}</span><span>Prazo: {dateLabel(project.targetDate)}</span>
+      <div style={{fontSize:'.68rem',color:'var(--text-3)',letterSpacing:'.035em',textTransform:'uppercase'}}>
+        {project.category || 'PROJETO'}{(project.startDate || project.targetDate) ? ' · ' + (project.startDate ? dateLabel(project.startDate) : '') + (project.targetDate ? ' – ' + dateLabel(project.targetDate) : '') : ''}
       </div>
-      {project.nextAction && <div style={{padding:'10px 12px',borderRadius:8,background:'var(--bg-3)'}}>
-        <span className="eyebrow">PRÓXIMA AÇÃO</span><p style={{margin:'4px 0 0',fontSize:'.86rem'}}>{project.nextAction}</p>
+      {project.description && <div style={{borderTop:'1px solid var(--border)',paddingTop:7}}>
+        <span className="eyebrow" style={{fontSize:'.64rem'}}>SÓ CONSIGO AVANÇAR QUANDO...</span>
+        <p style={{color:'var(--text-2)',fontSize:'.8rem',lineHeight:1.4,margin:'3px 0 0'}}>{project.description}</p>
       </div>}
-      {project.status !== 'futuro' && project.status !== 'concluido' && <>
-        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
-          <strong style={{fontSize:'.82rem'}}>Ações pendentes · {list.length}</strong>
-          <button className="btn btn-ghost btn-sm" onClick={() => openTask(project.id)}>+ Adicionar ação</button>
+      {project.nextAction && <div style={{borderTop:'1px solid var(--border)',paddingTop:7}}>
+        <span className="eyebrow" style={{fontSize:'.64rem'}}>PRÓXIMA AÇÃO</span>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:10,marginTop:3}}>
+          <p style={{margin:0,fontSize:'.82rem',lineHeight:1.35,flex:1}}>{project.nextAction}</p>
+          <small style={{color:'var(--text-3)',whiteSpace:'nowrap'}}>{dateLabel(project.nextActionDate)}</small>
         </div>
-        {list.slice(0,4).map(task=><div key={task.id} style={{display:'flex',gap:8,alignItems:'center',padding:'7px 0',borderTop:'1px solid var(--border)'}}>
-          <button aria-label="Concluir ação" onClick={() => completeTask(task.id)} style={{width:20,height:20,border:'1px solid var(--border-active)',borderRadius:6,flexShrink:0}}>✓</button>
-          <div style={{flex:1,minWidth:0}}><div style={{fontSize:'.84rem'}}>{task.title}</div><small style={{color:'var(--text-3)'}}>{dateLabel(task.date)}</small></div>
+        <small style={{display:'block',color:'var(--text-3)',fontSize:'.68rem',marginTop:2}}>Prazo da ação</small>
+      </div>}
+      {project.status !== 'futuro' && project.status !== 'concluido' && <div style={{display:'grid',gap:5,borderTop:'1px solid var(--border)',paddingTop:7}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
+          <strong style={{fontSize:'.76rem'}}>Ações pendentes · {list.length}</strong>
+          <button className="btn btn-ghost btn-sm" onClick={() => openTask(project.id)}>+ Ação</button>
+        </div>
+        {list.slice(0,4).map(task=><div key={task.id} style={{display:'flex',gap:7,alignItems:'center',padding:'4px 0',borderTop:'1px solid var(--border)'}}>
+          <button aria-label="Concluir ação" onClick={() => completeTask(task.id)} style={{width:18,height:18,border:'1px solid var(--border-active)',borderRadius:5,flexShrink:0}}>✓</button>
+          <div style={{flex:1,minWidth:0}}><div style={{fontSize:'.78rem'}}>{task.title}</div><small style={{color:'var(--text-3)',fontSize:'.68rem'}}>{dateLabel(task.date)}</small></div>
           <button className="btn btn-ghost btn-sm" onClick={() => deleteTask(task.id)}>×</button>
         </div>)}
-        {list.length===0 && <p className="planning-footnote">Nenhuma ação cadastrada. Defina o próximo passo para este projeto avançar.</p>}
-        {total>0&&<small style={{color:'var(--text-3)'}}>{projectDone} de {total} ações concluídas</small>}
-        <button className="btn btn-ghost btn-sm" style={{justifySelf:'start'}} onClick={() => updateProject(project.id,{status:'concluido'})}>Marcar projeto como concluído</button>
-      </>}
-      <div style={{display:'flex',justifyContent:'flex-end'}}><button className="btn btn-ghost btn-sm" onClick={() => { if (confirm('Excluir este projeto? As tarefas vinculadas não serão apagadas.')) deleteProject(project.id) }}>Excluir projeto</button></div>
+        {list.length===0 && <p className="planning-footnote" style={{margin:0,fontSize:'.75rem'}}>Nenhuma ação cadastrada.</p>}
+        {total>0&&<small style={{color:'var(--text-3)',fontSize:'.68rem'}}>{projectDone} de {total} ações concluídas</small>}
+      </div>}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,borderTop:'1px solid var(--border)',paddingTop:7}}>
+        <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+          {project.status === 'futuro' && <button className="btn btn-primary btn-sm" onClick={() => activate(project)}>Iniciar</button>}
+          {project.status === 'em_andamento' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'pausado'})}>Pausar</button>}
+          {project.status === 'pausado' && <button className="btn btn-primary btn-sm" onClick={() => updateProject(project.id,{status:'em_andamento'})}>Retomar</button>}
+          {project.status === 'concluido' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'em_andamento'})}>Reabrir</button>}
+          {project.status !== 'concluido' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'concluido'})}>Concluir</button>}
+        </div>
+        <button className="btn btn-ghost btn-sm" onClick={() => { if (confirm('Excluir este projeto? As tarefas vinculadas não serão apagadas.')) deleteProject(project.id) }}>Excluir</button>
+      </div>
     </article>
   }
 
