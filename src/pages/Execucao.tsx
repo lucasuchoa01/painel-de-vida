@@ -59,9 +59,9 @@ export default function Planejamento() {
     setSaving(true); setError('')
     try {
       const created = { title: title.trim(), category, description: description.trim(), startDate, nextAction: nextAction.trim(), targetDate, status: 'futuro' as const }
-      await addProject({ ...created, goalId: '' })
+      const projectId = await addProject({ ...created, goalId: '' })
       if (nextAction.trim() && firstActionDate) {
-        await addTask({ title: nextAction.trim(), description: 'Primeira ação do projeto: ' + title.trim(), date: firstActionDate, priority: 'media', impact: 'neutro', projectTitle: title.trim() })
+        await addTask({ title: nextAction.trim(), description: 'Primeira ação do projeto: ' + title.trim(), date: firstActionDate, priority: 'media', impact: 'neutro', projectId, projectTitle: title.trim() })
       }
       resetForm()
     } catch { setError('Não foi possível salvar o projeto. Tente novamente.') }
