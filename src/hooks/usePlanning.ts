@@ -32,6 +32,7 @@ export interface LifeProject {
   status: ProjectStatus
   createdAt: number
   updatedAt: number
+  sortOrder?: number
 }
 
 export function usePlanning() {
@@ -53,7 +54,7 @@ export function usePlanning() {
     const goalsQuery = query(collection(db, 'goals'), where('userId', '==', user.uid))
     const projectsQuery = query(collection(db, 'projects'), where('userId', '==', user.uid))
     const unsubGoals = onSnapshot(goalsQuery, snap => {
-      setGoals(snap.docs.map(d => ({ id: d.id, ...d.data() } as Goal)).sort((a,b) => b.createdAt-a.createdAt))
+      setGoals(snap.docs.map(d => ({ id: d.id, ...d.data() } as Goal)).sort((a,b) => (a.sortOrder ?? b.sortOrder ?? 0) - (b.sortOrder ?? a.sortOrder ?? 0) || b.createdAt-a.createdAt))
       goalsReady = true; finish()
     }, error => { console.error('Erro ao carregar metas:', error); goalsReady = true; finish() })
     const unsubProjects = onSnapshot(projectsQuery, snap => {
@@ -68,7 +69,7 @@ export function usePlanning() {
     const now = Date.now()
     await addDoc(collection(db, 'goals'), { ...data, userId: user.uid, createdAt: now, updatedAt: now })
   }
-  const updateGoal = async (id: string, data: Partial<Pick<Goal,'title'|'area'|'description'|'targetDate'|'status'>>) =>
+  const updateGoal = async (id: string, data: Partial<Pick<Goal,'title'|'area'|'description'|'targetDate'|'status'|'sortOrder'>>) =>
     updateDoc(doc(db, 'goals', id), { ...data, updatedAt: Date.now() })
   const deleteGoal = async (id: string) => {
     if (projects.some(project => project.goalId === id)) throw new Error('Mova ou exclua os projetos vinculados antes de excluir esta meta.')
