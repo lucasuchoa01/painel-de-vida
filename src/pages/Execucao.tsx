@@ -6,7 +6,6 @@ import { usePlanning, LifeProject } from '../hooks/usePlanning'
 import { useTasks } from '../hooks/useTasks'
 
 const suggestions = [
-  { title: 'Concluir avaliação The5ers — 200k', category: 'Trading', description: 'Avançar nas duas avaliações de 200 mil dólares atualmente ativas, respeitando o plano operacional e os limites de risco.', startDate: '2027-01-01', targetDate: '2027-03-31' },
   { title: 'Avançar na avaliação FTMO — 100k', category: 'Trading', description: 'Avançar na avaliação de 100 mil dólares sem comprometer a gestão de risco.', startDate: '2027-01-01', targetDate: '2027-03-31', nextAction: 'Conferir o estado atual da avaliação e os limites disponíveis.' },
   { title: 'Buscar US$ 20 mil em payouts', category: 'Trading', description: 'Meta de resultado do trimestre. Acompanhar os valores efetivamente recebidos.', startDate: '2027-01-01', targetDate: '2027-03-31' },
   { title: 'Capital próprio — buscar saldo de US$ 7 mil', category: 'Trading', description: 'Meta de saldo para o trimestre, acompanhada conforme o desempenho da conta.', startDate: '2027-01-01', targetDate: '2027-03-31' },
