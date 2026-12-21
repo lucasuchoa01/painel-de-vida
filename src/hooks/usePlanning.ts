@@ -54,11 +54,11 @@ export function usePlanning() {
     const goalsQuery = query(collection(db, 'goals'), where('userId', '==', user.uid))
     const projectsQuery = query(collection(db, 'projects'), where('userId', '==', user.uid))
     const unsubGoals = onSnapshot(goalsQuery, snap => {
-      setGoals(snap.docs.map(d => ({ id: d.id, ...d.data() } as Goal)).sort((a,b) => (a.sortOrder ?? b.sortOrder ?? 0) - (b.sortOrder ?? a.sortOrder ?? 0) || b.createdAt-a.createdAt))
+      setGoals(snap.docs.map(d => ({ id: d.id, ...d.data() } as Goal)).sort((a,b) => b.createdAt-a.createdAt))
       goalsReady = true; finish()
     }, error => { console.error('Erro ao carregar metas:', error); goalsReady = true; finish() })
     const unsubProjects = onSnapshot(projectsQuery, snap => {
-      setProjects(snap.docs.map(d => ({ id: d.id, ...d.data() } as LifeProject)).sort((a,b) => b.createdAt-a.createdAt))
+      setProjects(snap.docs.map(d => ({ id: d.id, ...d.data() } as LifeProject)).sort((a,b) => (a.sortOrder ?? 999999) - (b.sortOrder ?? 999999) || b.createdAt-a.createdAt))
       projectsReady = true; finish()
     }, error => { console.error('Erro ao carregar projetos:', error); projectsReady = true; finish() })
     return () => { unsubGoals(); unsubProjects() }
