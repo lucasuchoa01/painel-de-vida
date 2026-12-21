@@ -69,7 +69,7 @@ export function usePlanning() {
     const now = Date.now()
     await addDoc(collection(db, 'goals'), { ...data, userId: user.uid, createdAt: now, updatedAt: now })
   }
-  const updateGoal = async (id: string, data: Partial<Pick<Goal,'title'|'area'|'description'|'targetDate'|'status'|'sortOrder'>>) =>
+  const updateGoal = async (id: string, data: Partial<Pick<Goal,'title'|'area'|'description'|'targetDate'|'status'>>) =>
     updateDoc(doc(db, 'goals', id), { ...data, updatedAt: Date.now() })
   const deleteGoal = async (id: string) => {
     if (projects.some(project => project.goalId === id)) throw new Error('Mova ou exclua os projetos vinculados antes de excluir esta meta.')
