@@ -160,7 +160,25 @@ export default function Planejamento() {
       <article className="area-card"><span className="eyebrow">AÇÕES NESTA SEMANA</span><h2>{weekTasks.length}</h2><p>{overdue.length} ação(ões) atrasada(s).</p></article>
     </div>
 
-    {overdue.length>0&&<section className="card" style={{marginBottom:18,borderColor:'var(--red)'}}><strong style={{color:'var(--red)'}}>Ações atrasadas</strong>{overdue.map(t=><div key={t.id} style={{display:'flex',justifyContent:'space-between',gap:10,padding:'8px 0',borderBottom:'1px solid var(--border)'}}><span>{t.title}</span><small>{dateLabel(t.date)}</small></div>)}</section>}
+    {pendingTasks.length>0&&<section className="card" style={{marginBottom:22,display:'grid',gap:8}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+        <div><span className="eyebrow">VISÃO GERAL</span><h2 style={{margin:'3px 0 0',fontSize:'1.05rem'}}>Ações pendentes</h2></div>
+        <strong style={{fontSize:'.85rem'}}>{pendingTasks.length} {pendingTasks.length===1?'ação':'ações'}</strong>
+      </div>
+      {pendingTasks.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{
+        const isLate=t.date<format(new Date(),'yyyy-MM-dd')
+        const linkedProject=projects.find(p=>p.id===t.projectId)
+        return <div key={t.id} style={{display:'flex',alignItems:'center',gap:9,padding:'8px 0',borderTop:'1px solid var(--border)'}}>
+          <button aria-label="Concluir ação" onClick={()=>completeTask(t.id)} style={{width:19,height:19,border:'1px solid var(--border-active)',borderRadius:5,flexShrink:0}}>✓</button>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontSize:'.84rem'}}>{t.title}</div>
+            <small style={{color:'var(--text-3)',fontSize:'.7rem'}}>{linkedProject?.title || 'Ação avulsa'}</small>
+          </div>
+          <span style={{fontSize:'.72rem',whiteSpace:'nowrap',color:isLate?'var(--red)':'var(--text-2)'}}>{isLate?'Atrasada · ':''}{dateLabel(t.date)}</span>
+          <button className="btn btn-ghost btn-sm" aria-label="Excluir ação" onClick={()=>deleteTask(t.id)}>×</button>
+        </div>
+      })}
+    </section>}
 
     <section className="areas-section">
       <div className="section-heading">
