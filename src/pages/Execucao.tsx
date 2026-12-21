@@ -173,7 +173,7 @@ export default function Planejamento() {
         </div>
         <input value={nextAction} onChange={e=>setNextAction(e.target.value)} placeholder="Próxima ação (opcional)" />
         {nextAction&&<label style={{fontSize:'.75rem'}}>Quando fazer a próxima ação<input type="date" value={firstActionDate} onChange={e=>setFirstActionDate(e.target.value)} /></label>}
-        <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><button type="button" className="btn btn-ghost" onClick={resetForm}>Cancelar</button><button className="btn btn-primary" disabled={saving}>{saving?'Salvando…':'{editingProject?'Salvar alterações':'Salvar objetivo'}</button></div>
+        <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><button type="button" className="btn btn-ghost" onClick={resetForm}>Cancelar</button><button className="btn btn-primary" disabled={saving}>{saving ? 'Salvando…' : (editingProject ? 'Salvar alterações' : 'Salvar objetivo')}</button></div>
       </form>}
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
         {([
