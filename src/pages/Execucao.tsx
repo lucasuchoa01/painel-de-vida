@@ -46,7 +46,8 @@ export default function Planejamento() {
   const future = useMemo(() => projects.filter(p => p.status === 'futuro'), [projects])
   const done = useMemo(() => projects.filter(p => p.status === 'concluido'), [projects])
   const paused = useMemo(() => projects.filter(p => p.status === 'pausado'), [projects])
-  const visible = filter === 'todos' ? projects : projects.filter(p => p.status === filter)
+  const visible = (filter === 'todos' ? projects : projects.filter(p => p.status === filter)).slice().sort((a,b) => Number(b.status === 'em_andamento') - Number(a.status === 'em_andamento'))
+  const hasPendingAction = (project: LifeProject) => projectTasks(project.id).length > 0 || (!!project.nextAction && !tasks.some(t => t.projectId === project.id))
   const pendingTasks = tasks.filter(t => t.status === 'pendente')
   const overdue = pendingTasks.filter(t => t.date < format(new Date(), 'yyyy-MM-dd'))
   const weekEnd = new Date()
@@ -97,9 +98,12 @@ export default function Planejamento() {
     const total = list.length + projectDone
     const statusLabel = project.status === 'futuro' ? 'Planejado' : project.status === 'concluido' ? 'Concluído' : project.status === 'pausado' ? 'Pausado' : 'Em andamento'
     return <article className="card" key={project.id} style={{display:'grid',gap:8,padding:'12px 14px'}}>
-      <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center'}}>
+      <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',flexWrap:'wrap'}}>
         <h3 style={{margin:0,fontSize:'1rem',lineHeight:1.3,minWidth:0}}>{project.title}</h3>
-        <span className="tag" style={{fontSize:'.68rem',padding:'3px 8px',whiteSpace:'nowrap',background:project.status==='em_andamento'?'rgba(34,197,94,.16)':project.status==='futuro'?'rgba(59,130,246,.16)':project.status==='concluido'?'rgba(16,185,129,.16)':'rgba(148,163,184,.18)',color:project.status==='em_andamento'?'#22c55e':project.status==='futuro'?'#60a5fa':project.status==='concluido'?'#10b981':'var(--text-2)',border:'1px solid currentColor'}}>{statusLabel}</span>
+        <div style={{display:'flex',gap:5,alignItems:'center',flexWrap:'wrap'}}>
+          <span className="tag" style={{fontSize:'.68rem',padding:'3px 8px',whiteSpace:'nowrap',background:project.status==='em_andamento'?'rgba(34,197,94,.16)':project.status==='futuro'?'rgba(59,130,246,.16)':project.status==='concluido'?'rgba(16,185,129,.16)':'rgba(148,163,184,.18)',color:project.status==='em_andamento'?'#22c55e':project.status==='futuro'?'#60a5fa':project.status==='concluido'?'#10b981':'var(--text-2)',border:'1px solid currentColor'}}>{statusLabel}</span>
+          <span className="tag" style={{fontSize:'.66rem',padding:'3px 7px',whiteSpace:'nowrap',background:hasPendingAction(project)?'rgba(245,158,11,.14)':'rgba(148,163,184,.12)',color:hasPendingAction(project)?'#f59e0b':'var(--text-3)',border:'1px solid currentColor'}}>{hasPendingAction(project)?'Ação pendente':'Sem ação pendente'}</span>
+        </div>
       </div>
       <div style={{fontSize:'.68rem',color:'var(--text-3)',letterSpacing:'.035em',textTransform:'uppercase'}}>
         {project.category || 'PROJETO'}{(project.startDate || project.targetDate) ? ' · ' + (project.startDate ? dateLabel(project.startDate) : '') + (project.targetDate ? ' – ' + dateLabel(project.targetDate) : '') : ''}
@@ -185,6 +189,7 @@ export default function Planejamento() {
         ] as const).map(([value,label,count])=><button key={value} className={filter===value?'btn btn-primary btn-sm':'btn btn-ghost btn-sm'} onClick={()=>setFilter(value)}>{label} ({count})</button>)}
       </div>
       {loading ? <p>Carregando objetivos…</p> : <div style={{display:'grid',gap:12}}>
+        {visible.map(card)}
         {filter==='todos' && suggestions.filter(item=>!projects.some(p=>p.title===item.title)).map(item=><article className="card" key={'suggestion-'+item.title} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'12px 14px'}}>
           <div style={{minWidth:0}}>
             <strong style={{fontSize:'.9rem'}}>{item.title}</strong>
@@ -192,7 +197,6 @@ export default function Planejamento() {
           </div>
           <button className="btn btn-ghost btn-sm" onClick={()=>addSuggestion(item)}>+ Adicionar</button>
         </article>)}
-        {visible.map(card)}
         {visible.length===0 && (filter!=='todos' || suggestions.every(item=>projects.some(p=>p.title===item.title))) && <div className="card"><p className="planning-footnote">Ainda não há objetivos nesta situação.</p></div>}
       </div>}
     </section>
