@@ -4,7 +4,7 @@ import { db } from '../firebase'
 import { useAuth } from '../context/AuthContext'
 
 export type GoalStatus = 'ativa' | 'concluida' | 'pausada'
-export type ProjectStatus = 'em_andamento' | 'concluido' | 'pausado'
+export type ProjectStatus = 'futuro' | 'em_andamento' | 'concluido' | 'pausado'
 
 export interface Goal {
   id: string
@@ -21,9 +21,12 @@ export interface Goal {
 export interface LifeProject {
   id: string
   userId: string
-  goalId: string
+  goalId?: string
   title: string
   description: string
+  category?: string
+  startDate?: string
+  nextAction?: string
   targetDate: string
   status: ProjectStatus
   createdAt: number
@@ -75,7 +78,7 @@ export function usePlanning() {
     const now = Date.now()
     await addDoc(collection(db, 'projects'), { ...data, userId: user.uid, createdAt: now, updatedAt: now })
   }
-  const updateProject = async (id: string, data: Partial<Pick<LifeProject,'goalId'|'title'|'description'|'targetDate'|'status'>>) =>
+  const updateProject = async (id: string, data: Partial<Pick<LifeProject,'goalId'|'title'|'description'|'category'|'startDate'|'nextAction'|'targetDate'|'status'>>) =>
     updateDoc(doc(db, 'projects', id), { ...data, updatedAt: Date.now() })
   const deleteProject = async (id: string) => deleteDoc(doc(db, 'projects', id))
 
