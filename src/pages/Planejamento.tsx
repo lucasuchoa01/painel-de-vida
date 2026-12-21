@@ -14,8 +14,8 @@ const notionDirectionSeed = {
   idealSelf: 'Um homem financeiramente livre, saudável e disciplinado; que viaja e conhece culturas, é presente para a família, cultiva amizades e relacionamentos reais, é sociável, resiliente, emocionalmente equilibrado, aprende continuamente e inspira pelo exemplo.',
   weeklyFocus: [],
   values: ['Família em primeiro lugar', 'Fazer o bem', 'Liberdade', 'Crescimento contínuo', 'Humildade', 'Lealdade', 'Autocontrole', 'Resiliência', 'Sociabilidade'],
-  currentIncome: ['Medicina S/A — vendas e parcerias', 'Trading — contas de mesas proprietárias', 'Capital próprio e investimentos'],
-  shouldIncome: ['Trading consistente e escalável', 'Desenvolvimento de leitura discricionária de mercado', 'Diversificação de fontes de renda', 'Empreendedorismo e projetos digitais, no momento certo'],
+  currentIncome: ['Medicina S/A', 'Investimentos: renda fixa e variável com ações', 'Forex (capital próprio)', 'Forex (mesa proprietária)'],
+  shouldIncome: ['Fazer o Claude planejar e executar campanhas de vendas, exemplo: Hospitais, agências, perfil executivo com lideranças, ações com lideranças.', 'Ações (estratégia de zigzag)', 'Abrir um negócio', 'Segunda conta de capital próprio', 'Operacional zigzag forex', 'Day trade ou operações de curto prazo'],
 } as any
 
 const lifePillars = [
@@ -55,6 +55,8 @@ export default function Planejamento() {
   const [quarterFocus, setQuarterFocus] = useState('')
   const [quarterGoalIds, setQuarterGoalIds] = useState<string[]>([])
   const [quarterSaved, setQuarterSaved] = useState(false)
+  const yearGoals = useMemo(() => goals.filter(g => (g.year ?? 2027) === year), [goals, year])
+  const yearProjects = useMemo(() => projects.filter(p => (p.year ?? 2027) === year), [projects, year])
   const currentQuarterPlan = quarterlyPlans.find(p => p.year === year && p.quarter === quarter)
   useEffect(() => { setQuarterFocus(currentQuarterPlan?.focus ?? ''); setQuarterGoalIds(currentQuarterPlan?.goalIds ?? []); setQuarterSaved(false) }, [currentQuarterPlan?.id, currentQuarterPlan?.updatedAt, year, quarter])
   const priorityGoals = yearGoals.filter(g => quarterGoalIds.includes(g.id))
@@ -62,8 +64,6 @@ export default function Planejamento() {
   const tasksForProject = (projectId: string) => tasks.filter(t => t.projectId === projectId)
   const unprojectedGoals = yearGoals.filter(g => g.status === 'ativa' && !yearProjects.some(p => p.goalId === g.id))
   const projectsWithoutTasks = yearProjects.filter(p => p.status === 'em_andamento' && tasksForProject(p.id).length === 0)
-  const yearGoals = useMemo(() => goals.filter(g => (g.year ?? 2027) === year), [goals, year])
-  const yearProjects = useMemo(() => projects.filter(p => (p.year ?? 2027) === year), [projects, year])
   const archived = plans.filter(p => p.status === 'encerrado')
 
   async function createGoal(e: React.FormEvent) {
