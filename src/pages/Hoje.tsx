@@ -3,14 +3,13 @@ import { Link } from 'react-router-dom'
 import {format} from 'date-fns'
 import {ptBR} from 'date-fns/locale'
 import {useTasks} from '../hooks/useTasks'
-import {useDirection} from '../hooks/useDirection'
 import {usePlanning} from '../hooks/usePlanning'
 import TaskList from '../components/TaskList'
 import QuickAdd from '../components/QuickAdd'
 import {useTodayRoutine} from '../hooks/useTodayRoutine'
 export default function Hoje(){
  const{tasks,overdueTasks,concluidasHoje,upcomingTasksByDate,addTask,completeTask,skipTask,deleteTask}=useTasks()
- const{direction}=useDirection(),{projects,goals}=usePlanning()
+ const{projects,goals}=usePlanning()
  const{todayRoutine,routineLoading,routineError}=useTodayRoutine()
  const[now,setNow]=useState(new Date())
  useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),60000);return()=>window.clearInterval(timer)},[])
