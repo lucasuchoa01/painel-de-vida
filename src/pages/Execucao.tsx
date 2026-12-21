@@ -28,6 +28,7 @@ export default function Planejamento() {
   const { projects, loading, addProject, updateProject, deleteProject } = usePlanning()
   const { tasks, addTask, completeTask, deleteTask } = useTasks()
   const [showForm, setShowForm] = useState(false)
+  const [editingProject, setEditingProject] = useState<string | null>(null)
   const [showQuickAdd, setShowQuickAdd] = useState(false)
   const [selectedProject, setSelectedProject] = useState('')
   const [title, setTitle] = useState('')
@@ -52,15 +53,21 @@ export default function Planejamento() {
   weekEnd.setDate(weekEnd.getDate() + 7)
   const weekTasks = pendingTasks.filter(t => t.date >= format(new Date(), 'yyyy-MM-dd') && t.date <= format(weekEnd, 'yyyy-MM-dd')).sort((a,b) => a.date.localeCompare(b.date))
   const projectTasks = (id: string) => tasks.filter(t => t.projectId === id && t.status === 'pendente').sort((a,b) => a.date.localeCompare(b.date))
-  const resetForm = () => { setTitle(''); setCategory(categoryOptions[0]); setDescription(''); setStartDate(''); setTargetDate(''); setNextAction(''); setFirstActionDate(''); setShowForm(false) }
+  const resetForm = () => { setTitle(''); setCategory(categoryOptions[0]); setDescription(''); setStartDate(''); setTargetDate(''); setNextAction(''); setFirstActionDate(''); setEditingProject(null); setShowForm(false) }
+  const editProject = (project: LifeProject) => {
+    setEditingProject(project.id); setTitle(project.title); setCategory(project.category || categoryOptions[0]); setDescription(project.description || '')
+    setStartDate(project.startDate || ''); setTargetDate(project.targetDate || ''); setNextAction(project.nextAction || ''); setFirstActionDate(project.nextActionDate || '')
+    setShowForm(true); window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   async function createProject(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
     setSaving(true); setError('')
     try {
-      const created = { title: title.trim(), category, description: description.trim(), startDate, nextAction: nextAction.trim(), nextActionDate: firstActionDate, targetDate, status: 'futuro' as const }
-      await addProject({ ...created, goalId: '' })
+      const values = { title: title.trim(), category, description: description.trim(), startDate, nextAction: nextAction.trim(), nextActionDate: firstActionDate, targetDate }
+      if (editingProject) await updateProject(editingProject, values)
+      else await addProject({ ...values, goalId: '', status: 'futuro' as const })
       resetForm()
     } catch { setError('Não foi possível salvar o projeto. Tente novamente.') }
     finally { setSaving(false) }
@@ -92,7 +99,7 @@ export default function Planejamento() {
     return <article className="card" key={project.id} style={{display:'grid',gap:8,padding:'12px 14px'}}>
       <div style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center'}}>
         <h3 style={{margin:0,fontSize:'1rem',lineHeight:1.3,minWidth:0}}>{project.title}</h3>
-        <span className="tag" style={{fontSize:'.68rem',padding:'3px 8px',whiteSpace:'nowrap'}}>{statusLabel}</span>
+        <span className="tag" style={{fontSize:'.68rem',padding:'3px 8px',whiteSpace:'nowrap',background:project.status==='em_andamento'?'rgba(34,197,94,.16)':project.status==='futuro'?'rgba(59,130,246,.16)':project.status==='concluido'?'rgba(16,185,129,.16)':'rgba(148,163,184,.18)',color:project.status==='em_andamento'?'#22c55e':project.status==='futuro'?'#60a5fa':project.status==='concluido'?'#10b981':'var(--text-2)',border:'1px solid currentColor'}}>{statusLabel}</span>
       </div>
       <div style={{fontSize:'.68rem',color:'var(--text-3)',letterSpacing:'.035em',textTransform:'uppercase'}}>
         {project.category || 'PROJETO'}{(project.startDate || project.targetDate) ? ' · ' + (project.startDate ? dateLabel(project.startDate) : '') + (project.targetDate ? ' – ' + dateLabel(project.targetDate) : '') : ''}
@@ -125,6 +132,7 @@ export default function Planejamento() {
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,borderTop:'1px solid var(--border)',paddingTop:7}}>
         <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
           {project.status === 'futuro' && <button className="btn btn-primary btn-sm" onClick={() => activate(project)}>Iniciar</button>}
+          <button className="btn btn-ghost btn-sm" onClick={() => editProject(project)}>Editar</button>
           {project.status === 'em_andamento' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'pausado'})}>Pausar</button>}
           {project.status === 'pausado' && <button className="btn btn-primary btn-sm" onClick={() => updateProject(project.id,{status:'em_andamento'})}>Retomar</button>}
           {project.status === 'concluido' && <button className="btn btn-ghost btn-sm" onClick={() => updateProject(project.id,{status:'em_andamento'})}>Reabrir</button>}
@@ -153,7 +161,7 @@ export default function Planejamento() {
     <section className="areas-section">
       <div className="section-heading">
         <div><span className="eyebrow">PLANEJAMENTO DO TRIMESTRE</span><h2>O que estou buscando</h2></div>
-        <button className="btn btn-primary" onClick={() => setShowForm(v=>!v)}>+ Novo objetivo</button>
+        <button className="btn btn-primary" onClick={() => editingProject ? resetForm() : setShowForm(v=>!v)}>{editingProject ? 'Cancelar edição' : '+ Novo objetivo'}</button>
       </div>
       {showForm&&<form className="card" onSubmit={createProject} style={{display:'grid',gap:10,marginBottom:16}}>
         <input autoFocus value={title} onChange={e=>setTitle(e.target.value)} placeholder="Ex.: Começar aulas de tênis" required />
@@ -165,7 +173,7 @@ export default function Planejamento() {
         </div>
         <input value={nextAction} onChange={e=>setNextAction(e.target.value)} placeholder="Próxima ação (opcional)" />
         {nextAction&&<label style={{fontSize:'.75rem'}}>Quando fazer a próxima ação<input type="date" value={firstActionDate} onChange={e=>setFirstActionDate(e.target.value)} /></label>}
-        <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><button type="button" className="btn btn-ghost" onClick={resetForm}>Cancelar</button><button className="btn btn-primary" disabled={saving}>{saving?'Salvando…':'Salvar objetivo'}</button></div>
+        <div style={{display:'flex',justifyContent:'flex-end',gap:8}}><button type="button" className="btn btn-ghost" onClick={resetForm}>Cancelar</button><button className="btn btn-primary" disabled={saving}>{saving?'Salvando…':'{editingProject?'Salvar alterações':'Salvar objetivo'}</button></div>
       </form>}
       <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:14}}>
         {([
@@ -187,8 +195,6 @@ export default function Planejamento() {
         {visible.map(card)}
         {visible.length===0 && (filter!=='todos' || suggestions.every(item=>projects.some(p=>p.title===item.title))) && <div className="card"><p className="planning-footnote">Ainda não há objetivos nesta situação.</p></div>}
       </div>}
-      {loading ? <p>Carregando objetivos…</p> : visible.length===0 ? <div className="card"><p className="planning-footnote">Ainda não há objetivos nesta situação. Adicione uma sugestão do seu planejamento ou crie um novo objetivo.</p></div> :
-        <div style={{display:'grid',gap:12}}>{visible.map(card)}</div>}
     </section>
 
         {error&&<p style={{color:'var(--red)'}}>{error}</p>}
