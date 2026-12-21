@@ -27,6 +27,7 @@ export interface LifeProject {
   category?: string
   startDate?: string
   nextAction?: string
+  nextActionDate?: string
   targetDate: string
   status: ProjectStatus
   createdAt: number
@@ -79,7 +80,7 @@ export function usePlanning() {
     const ref = await addDoc(collection(db, 'projects'), { ...data, userId: user.uid, createdAt: now, updatedAt: now })
     return ref.id
   }
-  const updateProject = async (id: string, data: Partial<Pick<LifeProject,'goalId'|'title'|'description'|'category'|'startDate'|'nextAction'|'targetDate'|'status'>>) =>
+  const updateProject = async (id: string, data: Partial<Pick<LifeProject,'goalId'|'title'|'description'|'category'|'startDate'|'nextAction'|'nextActionDate'|'targetDate'|'status'>>) =>
     updateDoc(doc(db, 'projects', id), { ...data, updatedAt: Date.now() })
   const deleteProject = async (id: string) => deleteDoc(doc(db, 'projects', id))
 
