@@ -1,9 +1,4 @@
 import { useState } from 'react'
-import { format } from 'date-fns'
-import { collection, doc, writeBatch } from 'firebase/firestore'
-import { db } from '../firebase'
-import { useAuth } from '../context/AuthContext'
-import { useTasks } from '../hooks/useTasks'
 import { usePages } from '../hooks/usePages'
 import { useIdeas } from '../hooks/useIdeas'
 import IdeasBlock from '../components/IdeasBlock'
@@ -11,12 +6,6 @@ import { FreePage, FreeSectionType } from '../types'
 
 export default function PaginaLivre() {
   const ideas = useIdeas()
-  const { user } = useAuth()
-  const { tasks, loading: tasksLoading } = useTasks()
-  const [migrating, setMigrating] = useState(false)
-  const [migrationError, setMigrationError] = useState('')
-  const today = format(new Date(), 'yyyy-MM-dd')
-  const overdueTasks = tasks.filter(task => task.status === 'pendente' && task.date < today)
 
   const {
     pages, loading,
@@ -35,41 +24,6 @@ export default function PaginaLivre() {
   const [itemInputs, setItemInputs] = useState<Record<string, string>>({})
   const [editingTitle, setEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
-
-  const migrateOverdueTasks = async () => {
-    if (!user || overdueTasks.length === 0 || migrating) return
-    const count = overdueTasks.length
-    if (count > 450) {
-      setMigrationError('Há mais de 450 tarefas atrasadas. Divida a migração em etapas para evitar exceder o limite seguro.')
-      return
-    }
-    if (!confirm(`Mover ${count} ações atrasadas para Ideias livres e excluí-las da Execução? As tarefas serão preservadas como ideias.`)) return
-    setMigrating(true)
-    setMigrationError('')
-    try {
-      const batch = writeBatch(db)
-      const now = Date.now()
-      overdueTasks.forEach(task => {
-        const ideaRef = doc(collection(db, 'ideas'))
-        const details = [
-          task.description?.trim(),
-          task.date ? `Data anterior: ${format(new Date(task.date + 'T12:00:00'), 'dd/MM/yyyy')}` : '',
-        ].filter(Boolean)
-        batch.set(ideaRef, {
-          content: [task.title, ...details].join(' — '),
-          userId: user.uid,
-          createdAt: now,
-        })
-        batch.delete(doc(db, 'tasks', task.id))
-      })
-      await batch.commit()
-    } catch (error) {
-      console.error('Erro ao arquivar ações atrasadas como ideias:', error)
-      setMigrationError('Não foi possível concluir a transferência. Nenhuma tarefa foi removida; tente novamente.')
-    } finally {
-      setMigrating(false)
-    }
-  }
 
   // Sync selectedPage com updates do Firestore
   const currentPage = selectedPage ? pages.find((p) => p.id === selectedPage.id) ?? null : null
@@ -118,20 +72,7 @@ export default function PaginaLivre() {
             field="content"
             color="var(--amber)"
           />
-          <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <div>
-                <strong style={{ fontSize: '.88rem' }}>Arquivar ações atrasadas</strong>
-                <p style={{ color: 'var(--text-3)', fontSize: '.78rem', margin: '4px 0 0' }}>
-                  {tasksLoading ? 'Verificando tarefas...' : `${overdueTasks.length} ações pendentes com data passada serão transformadas em ideias.`}
-                </p>
-              </div>
-              <button className="btn btn-ghost" onClick={migrateOverdueTasks} disabled={tasksLoading || migrating || overdueTasks.length === 0}>
-                {migrating ? 'Transferindo...' : 'Mover para ideias'}
-              </button>
-            </div>
-            {migrationError && <p style={{ color: 'var(--red)', fontSize: '.82rem', marginTop: 8 }}>{migrationError}</p>}
-          </div>
+
         </section>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
