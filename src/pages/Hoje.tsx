@@ -6,20 +6,16 @@ import {useDirection} from '../hooks/useDirection'
 import {usePlanning} from '../hooks/usePlanning'
 import TaskList from '../components/TaskList'
 import QuickAdd from '../components/QuickAdd'
-import {useTodayRoutine} from '../hooks/useTodayRoutine'
 export default function Hoje(){
  const{tasks,overdueTasks,concluidasHoje,upcomingTasksByDate,addTask,completeTask,skipTask,deleteTask,updateTask}=useTasks()
  const{direction}=useDirection(),{projects,goals}=usePlanning()
- const{todayRoutine,routineLoading,routineError}=useTodayRoutine()
  const[now,setNow]=useState(new Date())
  useEffect(()=>{const timer=window.setInterval(()=>setNow(new Date()),60000);return()=>window.clearInterval(timer)},[])
- const minutes=now.getHours()*60+now.getMinutes()
- const currentBlock=todayRoutine.find(b=>{const [sh,sm]=b.inicio.split(':').map(Number),[eh,em]=b.fim.split(':').map(Number);return minutes>=sh*60+sm&&minutes<eh*60+em})
  const[showAdd,setShowAdd]=useState(false),[showDone,setShowDone]=useState(false),[selectedProjectId,setSelectedProjectId]=useState('')
  const total=upcomingTasksByDate.reduce((n,g)=>n+g.tasks.length,0),active=projects.filter(p=>p.status==='em_andamento'),completedTasks=tasks.filter(t=>t.status==='concluida').sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))
  const openTask=(projectId='')=>{setSelectedProjectId(projectId);setShowAdd(true)}
  return <div className="page"><div style={{display:'grid',gap:20}}>
- <section className="card"><div className="section-header"><div><div className="section-title">◷ Minha rotina de hoje</div><p style={{fontSize:'.75rem',color:'var(--text-3)',marginTop:4}}>Agora: {format(now,'HH:mm')}</p></div><Link to="/rotina" className="btn btn-ghost btn-sm">Editar rotina ↗</Link></div>{routineLoading?<p className="empty">Carregando rotina…</p>:routineError?<p className="empty">Não foi possível carregar a rotina.</p>:todayRoutine.length===0?<p className="empty">Nenhum horário programado para hoje.</p>:<div style={{display:'grid',gap:6}}>{todayRoutine.map(block=>{const [sh,sm]=block.inicio.split(':').map(Number),[eh,em]=block.fim.split(':').map(Number),start=sh*60+sm,end=eh*60+em,active=minutes>=start&&minutes<end,passed=minutes>=end;return <div key={block.id} style={{display:'flex',alignItems:'center',gap:12,padding:'10px 12px',borderRadius:8,background:active?'var(--purple-dim,rgba(167,139,250,.12))':'var(--bg-3)',border:active?'1px solid var(--purple)':'1px solid var(--border)',opacity:passed?.55:1}}><span style={{fontVariantNumeric:'tabular-nums',fontSize:'.8rem',color:active?'var(--purple)':'var(--text-3)',minWidth:104}}>{block.inicio} – {block.fim}</span><strong style={{fontSize:'.88rem',flex:1}}>{block.titulo}</strong>{active&&<span className="tag">AGORA</span>}</div>})}</div>}{currentBlock&&<p style={{fontSize:'.75rem',color:'var(--purple)',marginTop:10}}>Neste momento: {currentBlock.titulo}</p>}</section>
+
  {overdueTasks.length>0&&<div style={{background:'var(--red-dim)',border:'1px solid rgba(224,82,82,.25)',borderRadius:'var(--radius)',padding:'14px 18px'}}><div style={{fontSize:'.75rem',color:'var(--red)',marginBottom:8}}>⚠ TAREFAS ATRASADAS — {overdueTasks.length}</div><TaskList tasks={overdueTasks} onComplete={completeTask} onSkip={skipTask} onDelete={deleteTask}/></div>}
  <div className="grid-2"><div className="card"><div className="section-header"><div className="section-title">◈ Próximas tarefas <span className="section-count">{total}</span></div><button className="btn btn-primary btn-sm" onClick={()=>openTask()}>+ Nova</button></div>{upcomingTasksByDate.length===0&&<div className="empty">Nenhuma tarefa pendente.</div>}{upcomingTasksByDate.map(g=><div key={g.date} style={{marginBottom:16}}><div style={{fontSize:'.72rem',color:g.label==='Hoje'?'var(--amber)':'var(--text-3)',marginBottom:6}}>{g.label.toUpperCase()}</div><TaskList tasks={g.tasks} onComplete={completeTask} onSkip={skipTask} onDelete={deleteTask}/></div>)}</div>
  </div>
