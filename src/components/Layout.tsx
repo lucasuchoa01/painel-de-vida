@@ -12,7 +12,7 @@ const groups = [
     { to: '/rotina', label: 'Rotina', icon: '◷' },
     { to: '/fim-de-semana', label: 'Fim de semana', icon: '✦' },
   ] },
-  { title: 'EVOLUÇÃO', items: [{ to: '/evolucao', label: 'Acompanhamento', icon: '↗' }] },
+  { title: 'EVOLUÇÃO', items: [{ to: '/evolucao', label: 'Evolução', icon: '↗' }] },
   { title: 'ESPAÇO PESSOAL', items: [{ to: '/livre', label: 'Páginas e anotações', icon: '▤' }] },
 ]
 
